@@ -141,6 +141,7 @@ F interact · Esc release mouse</section>
   <script type="module">
     import * as THREE from "three";
     import { VRButton } from "three/addons/webxr/VRButton.js";
+    import { Sky } from "three/addons/objects/Sky.js";
 
     const canvas = document.querySelector("#world");
     const intro = document.querySelector("#intro");
@@ -155,14 +156,24 @@ F interact · Esc release mouse</section>
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 0.88;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.xr.enabled = true;
     renderer.xr.setReferenceSpaceType("local-floor");
     document.body.appendChild(VRButton.createButton(renderer, { optionalFeatures: ["hand-tracking"] }));
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#17262b");
-    scene.fog = new THREE.FogExp2("#17262b", 0.022);
+    scene.fog = new THREE.FogExp2("#8b9390", 0.0085);
+    const sky = new Sky();
+    sky.scale.setScalar(450000);
+    scene.add(sky);
+    sky.material.uniforms.turbidity.value = 9;
+    sky.material.uniforms.rayleigh.value = 2.6;
+    sky.material.uniforms.mieCoefficient.value = 0.006;
+    sky.material.uniforms.mieDirectionalG.value = 0.82;
+    const sunDirection = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(86), THREE.MathUtils.degToRad(205));
+    sky.material.uniforms.sunPosition.value.copy(sunDirection);
     const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 180);
     camera.rotation.order = "YXZ";
     const playerRig = new THREE.Group();
@@ -171,20 +182,97 @@ F interact · Esc release mouse</section>
     camera.position.set(0, 1.65, 0);
     playerRig.add(camera);
 
-    scene.add(new THREE.HemisphereLight("#b8d5d4", "#29352c", 1.45));
-    const moonlight = new THREE.DirectionalLight("#f0dbad", 2.3);
-    moonlight.position.set(-12, 24, 9);
+    scene.add(new THREE.HemisphereLight("#d3e2e8", "#353d31", 1.05));
+    const moonlight = new THREE.DirectionalLight("#ffedce", 2.7);
+    moonlight.position.copy(sunDirection).multiplyScalar(80);
+    moonlight.castShadow = true;
+    moonlight.shadow.mapSize.set(2048, 2048);
+    moonlight.shadow.camera.left = -34;
+    moonlight.shadow.camera.right = 34;
+    moonlight.shadow.camera.top = 40;
+    moonlight.shadow.camera.bottom = -40;
+    moonlight.shadow.camera.near = 1;
+    moonlight.shadow.camera.far = 120;
+    moonlight.shadow.bias = -0.00015;
+    moonlight.shadow.normalBias = 0.035;
     scene.add(moonlight);
 
     const mat = (color, roughness = 0.9, extra = {}) =>
       new THREE.MeshStandardMaterial({ color, roughness, ...extra });
-    const grassMat = mat("#344a3c");
-    const pathMat = mat("#857759");
-    const barkMat = mat("#493b2c");
-    const leafMats = ["#294839", "#345641", "#3b6047"].map((color) => mat(color));
-    const stoneMat = mat("#777566");
-    const goldMat = mat("#d0a956", 0.4, { metalness: 0.48 });
-    const glowMat = mat("#85e5d2", 0.3, { emissive: "#248d83", emissiveIntensity: 2.2 });
+    const hashNoise = (x, z) => {
+      const value = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+      return value - Math.floor(value);
+    };
+    function valueNoise(x, z) {
+      const ix = Math.floor(x);
+      const iz = Math.floor(z);
+      const fx = x - ix;
+      const fz = z - iz;
+      const sx = fx * fx * (3 - 2 * fx);
+      const sz = fz * fz * (3 - 2 * fz);
+      const a = THREE.MathUtils.lerp(hashNoise(ix, iz), hashNoise(ix + 1, iz), sx);
+      const b = THREE.MathUtils.lerp(hashNoise(ix, iz + 1), hashNoise(ix + 1, iz + 1), sx);
+      return THREE.MathUtils.lerp(a, b, sz) * 2 - 1;
+    }
+    function terrainHeight(x, z) {
+      return valueNoise(x * 0.045, z * 0.045) * 0.72
+        + valueNoise(x * 0.14, z * 0.14) * 0.2
+        + valueNoise(x * 0.36, z * 0.36) * 0.045;
+    }
+    function periodicNoise(x, z, cells) {
+      const ix = Math.floor(x);
+      const iz = Math.floor(z);
+      const fx = x - ix;
+      const fz = z - iz;
+      const sx = fx * fx * (3 - 2 * fx);
+      const sz = fz * fz * (3 - 2 * fz);
+      const wrap = (n) => (n % cells + cells) % cells;
+      const a = THREE.MathUtils.lerp(hashNoise(wrap(ix), wrap(iz)), hashNoise(wrap(ix + 1), wrap(iz)), sx);
+      const b = THREE.MathUtils.lerp(hashNoise(wrap(ix), wrap(iz + 1)), hashNoise(wrap(ix + 1), wrap(iz + 1)), sx);
+      return THREE.MathUtils.lerp(a, b, sz) * 2 - 1;
+    }
+    function makeTexture(baseHex, seedOffset = 0) {
+      const size = 256;
+      const base = Number.parseInt(baseHex.slice(1), 16);
+      const red = (base >> 16) & 255;
+      const green = (base >> 8) & 255;
+      const blue = base & 255;
+      const surface = document.createElement("canvas");
+      surface.width = size;
+      surface.height = size;
+      const context = surface.getContext("2d");
+      const image = context.createImageData(size, size);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const grain = periodicNoise(x / size * 24 + seedOffset, y / size * 24 - seedOffset, 24) * 17
+            + periodicNoise(x / size * 96 + seedOffset, y / size * 96 - seedOffset, 96) * 7;
+          const index = (y * size + x) * 4;
+          image.data[index] = THREE.MathUtils.clamp(red + grain, 0, 255);
+          image.data[index + 1] = THREE.MathUtils.clamp(green + grain, 0, 255);
+          image.data[index + 2] = THREE.MathUtils.clamp(blue + grain, 0, 255);
+          image.data[index + 3] = 255;
+        }
+      }
+      context.putImageData(image, 0, 0);
+      const texture = new THREE.CanvasTexture(surface);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(10, 10);
+      texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return texture;
+    }
+    const grassTexture = makeTexture("#727c58", 1);
+    const pathTexture = makeTexture("#82775f", 4);
+    const barkTexture = makeTexture("#544638", 9);
+    const grassMat = mat("#ffffff", 1, { map: grassTexture, bumpMap: grassTexture, bumpScale: 0.055 });
+    const pathMat = mat("#ffffff", 0.96, { map: pathTexture, bumpMap: pathTexture, bumpScale: 0.035 });
+    const barkMat = mat("#ffffff", 0.96, { map: barkTexture, bumpMap: barkTexture, bumpScale: 0.09 });
+    const leafMats = ["#263d2e", "#304833", "#3a5137", "#465b3c"].map((color) =>
+      mat(color, 0.94, { side: THREE.DoubleSide })
+    );
+    const stoneMat = mat("#898980", 0.93, { map: makeTexture("#77776f", 12) });
+    const goldMat = mat("#b3975c", 0.34, { metalness: 0.62 });
+    const glowMat = mat("#c5eee0", 0.38, { emissive: "#308e80", emissiveIntensity: 1.3 });
 
     function box(parent, size, position, material, castShadow = true) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -195,15 +283,47 @@ F interact · Esc release mouse</section>
       return mesh;
     }
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), grassMat);
+    const groundGeometry = new THREE.PlaneGeometry(180, 180, 120, 120);
+    const groundPositions = groundGeometry.attributes.position;
+    for (let i = 0; i < groundPositions.count; i++) {
+      const x = groundPositions.getX(i);
+      const z = -groundPositions.getY(i);
+      groundPositions.setZ(i, terrainHeight(x, z));
+    }
+    groundGeometry.computeVertexNormals();
+    const ground = new THREE.Mesh(groundGeometry, grassMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.07;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(5, 85), pathMat);
-    road.rotation.x = -Math.PI / 2;
-    road.position.set(0, -0.04, -34);
+    const roadRows = 100;
+    const roadColumns = 8;
+    const roadVertices = [];
+    const roadUvs = [];
+    const roadIndices = [];
+    for (let row = 0; row <= roadRows; row++) {
+      const t = row / roadRows;
+      const z = 14 - t * 104;
+      const center = Math.sin(z * 0.038) * 1.25;
+      const halfWidth = 2.15 + Math.sin(t * Math.PI) * 0.4;
+      for (let column = 0; column <= roadColumns; column++) {
+        const across = column / roadColumns * 2 - 1;
+        const x = center + across * halfWidth;
+        roadVertices.push(x, terrainHeight(x, z) + 0.018, z);
+        roadUvs.push(column / roadColumns, t);
+        if (row < roadRows && column < roadColumns) {
+          const a = row * (roadColumns + 1) + column;
+          const b = a + roadColumns + 1;
+          roadIndices.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+    }
+    const roadGeometry = new THREE.BufferGeometry();
+    roadGeometry.setAttribute("position", new THREE.Float32BufferAttribute(roadVertices, 3));
+    roadGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(roadUvs, 2));
+    roadGeometry.setIndex(roadIndices);
+    roadGeometry.computeVertexNormals();
+    const road = new THREE.Mesh(roadGeometry, pathMat);
     road.receiveShadow = true;
     scene.add(road);
 
@@ -213,45 +333,163 @@ F interact · Esc release mouse</section>
       return seed / 4294967296;
     }
 
-    const trunkGeometry = new THREE.CylinderGeometry(0.13, 0.22, 2.8, 7);
-    const crownGeometry = new THREE.ConeGeometry(1.05, 2.5, 7);
-    for (let i = 0; i < 105; i++) {
-      let x = (random() - 0.5) * 90;
-      let z = -random() * 105 + 18;
-      if (Math.abs(x) < 5.5) x += x < 0 ? -7 : 7;
-      const tree = new THREE.Group();
-      tree.position.set(x, 0, z);
-      const trunk = new THREE.Mesh(trunkGeometry, barkMat);
-      trunk.position.y = 1.35;
-      trunk.castShadow = true;
-      tree.add(trunk);
-      const crown = new THREE.Mesh(crownGeometry, leafMats[Math.floor(random() * leafMats.length)]);
-      crown.position.y = 3.25 + random() * 0.55;
-      crown.scale.setScalar(0.85 + random() * 0.55);
-      crown.castShadow = true;
-      tree.add(crown);
-      scene.add(tree);
-    }
+    const trunkGeometry = new THREE.CylinderGeometry(0.13, 0.25, 1, 9, 4);
+    const branchGeometry = new THREE.CylinderGeometry(0.025, 0.09, 1, 6);
+    const leafGeometry = new THREE.SphereGeometry(1, 10, 8);
+    const treeCount = 72;
+    const treeCollision = [];
+    const trunks = new THREE.InstancedMesh(trunkGeometry, barkMat, treeCount);
+    const branches = new THREE.InstancedMesh(branchGeometry, barkMat, treeCount * 6);
+    const trunkDummy = new THREE.Object3D();
+    const branchDummy = new THREE.Object3D();
+    const leafInstances = new THREE.InstancedMesh(leafGeometry, mat("#ffffff", 0.94), treeCount * 22);
+    const leafDummy = new THREE.Object3D();
+    const leafColor = new THREE.Color();
+    let leafIndex = 0;
+    let branchInstanceIndex = 0;
+    for (let i = 0; i < treeCount; i++) {
+      let x = (random() - 0.5) * 86;
+      let z = -random() * 102 + 14;
+      if (Math.abs(x) < 6.2) x += x < 0 ? -7 : 7;
+      treeCollision.push({ x, z });
+      const height = 5.2 + random() * 4.3;
+      const baseY = terrainHeight(x, z);
+      trunkDummy.position.set(x, baseY + height / 2, z);
+      trunkDummy.scale.set(0.8 + random() * 0.6, height, 0.8 + random() * 0.6);
+      trunkDummy.rotation.set(0, random() * Math.PI, (random() - 0.5) * 0.09);
+      trunkDummy.updateMatrix();
+      trunks.setMatrixAt(i, trunkDummy.matrix);
 
-    for (let i = 0; i < 26; i++) {
-      const x = (random() - 0.5) * 22;
-      const z = -14 - random() * 54;
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.35 + random() * 0.75, 0), stoneMat);
-      rock.position.set(x, 0.25, z);
-      rock.rotation.set(random(), random(), random());
-      rock.castShadow = true;
-      scene.add(rock);
+      const branchCount = 4 + Math.floor(random() * 3);
+      for (let branchNumber = 0; branchNumber < branchCount; branchNumber++) {
+        const angle = random() * Math.PI * 2;
+        const direction = new THREE.Vector3(Math.cos(angle) * 0.82, 0.45 + random() * 0.48, Math.sin(angle) * 0.82).normalize();
+        const length = height * (0.25 + random() * 0.13);
+        branchDummy.position.set(
+          x + Math.cos(angle) * 0.42,
+          baseY + height * (0.43 + random() * 0.26),
+          z + Math.sin(angle) * 0.42
+        );
+        branchDummy.scale.set(0.85, length, 0.85);
+        branchDummy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction);
+        branchDummy.updateMatrix();
+        branches.setMatrixAt(branchInstanceIndex++, branchDummy.matrix);
+      }
+
+      for (let cluster = 0; cluster < 22; cluster++) {
+        const angle = random() * Math.PI * 2;
+        const level = cluster < 6 ? 0.77 + random() * 0.18 : 0.56 + random() * 0.34;
+        const radius = cluster < 6 ? 0.18 + random() * 0.55 : 0.62 + random() * 1.15;
+        const scale = 0.55 + random() * 0.65;
+        leafDummy.position.set(
+          x + Math.cos(angle) * radius,
+          baseY + height * level,
+          z + Math.sin(angle) * radius
+        );
+        leafDummy.rotation.set(random() * 0.4, angle, random() * 0.35);
+        leafDummy.scale.set(scale * (0.85 + random() * 0.35), scale * (0.7 + random() * 0.45), scale);
+        leafDummy.updateMatrix();
+        leafInstances.setMatrixAt(leafIndex, leafDummy.matrix);
+        leafColor.set(leafMats[Math.floor(random() * leafMats.length)].color);
+        leafInstances.setColorAt(leafIndex, leafColor);
+        leafIndex++;
+      }
     }
+    trunks.instanceMatrix.needsUpdate = true;
+    trunks.castShadow = true;
+    trunks.receiveShadow = true;
+    scene.add(trunks);
+    branches.count = branchInstanceIndex;
+    branches.instanceMatrix.needsUpdate = true;
+    branches.castShadow = true;
+    branches.receiveShadow = true;
+    scene.add(branches);
+    leafInstances.count = leafIndex;
+    leafInstances.instanceMatrix.needsUpdate = true;
+    if (leafInstances.instanceColor) leafInstances.instanceColor.needsUpdate = true;
+    leafInstances.castShadow = true;
+    leafInstances.receiveShadow = true;
+    scene.add(leafInstances);
+
+    const grassVertices = [];
+    const grassIndices = [];
+    for (const angle of [0, Math.PI / 3, Math.PI * 2 / 3]) {
+      const directionX = Math.cos(angle);
+      const directionZ = Math.sin(angle);
+      const sideX = -directionZ;
+      const sideZ = directionX;
+      const start = grassVertices.length / 3;
+      grassVertices.push(
+        -sideX * 0.035, 0, -sideZ * 0.035,
+        sideX * 0.035, 0, sideZ * 0.035,
+        directionX * 0.045 - sideX * 0.022, 0.17, directionZ * 0.045 - sideZ * 0.022,
+        directionX * 0.045 + sideX * 0.022, 0.17, directionZ * 0.045 + sideZ * 0.022,
+        directionX * 0.11, 0.36, directionZ * 0.11
+      );
+      grassIndices.push(start, start + 1, start + 2, start + 1, start + 3, start + 2, start + 2, start + 3, start + 4);
+    }
+    const grassGeometry = new THREE.BufferGeometry();
+    grassGeometry.setAttribute("position", new THREE.Float32BufferAttribute(grassVertices, 3));
+    grassGeometry.setIndex(grassIndices);
+    grassGeometry.computeVertexNormals();
+    const grassBlades = new THREE.InstancedMesh(
+      grassGeometry,
+      mat("#ffffff", 0.95, { side: THREE.DoubleSide }),
+      2400
+    );
+    const grassDummy = new THREE.Object3D();
+    const grassColor = new THREE.Color();
+    for (let i = 0; i < 2400; i++) {
+      const x = (random() - 0.5) * 94;
+      const z = -76 + random() * 92;
+      const pathCenter = Math.sin(z * 0.038) * 1.25;
+      if (Math.abs(x - pathCenter) < 3.3) {
+        grassDummy.position.set(x, -100, z);
+      } else {
+        grassDummy.position.set(x, terrainHeight(x, z) + 0.15, z);
+      }
+      const size = 0.5 + random() * 1.7;
+      grassDummy.scale.set(size, size, size);
+      grassDummy.rotation.set((random() - 0.5) * 0.22, random() * Math.PI, 0);
+      grassDummy.updateMatrix();
+      grassBlades.setMatrixAt(i, grassDummy.matrix);
+      grassColor.setHSL(0.23 + random() * 0.08, 0.22 + random() * 0.2, 0.28 + random() * 0.2);
+      grassBlades.setColorAt(i, grassColor);
+    }
+    grassBlades.instanceMatrix.needsUpdate = true;
+    if (grassBlades.instanceColor) grassBlades.instanceColor.needsUpdate = true;
+    grassBlades.receiveShadow = true;
+    scene.add(grassBlades);
+
+    const rockGeometry = new THREE.IcosahedronGeometry(1, 1);
+    const rocks = new THREE.InstancedMesh(rockGeometry, stoneMat, 110);
+    const rockDummy = new THREE.Object3D();
+    for (let i = 0; i < 110; i++) {
+      const x = (random() - 0.5) * 24;
+      const z = -8 - random() * 76;
+      const scale = 0.24 + random() * 1.05;
+      rockDummy.position.set(x, terrainHeight(x, z) + scale * 0.38, z);
+      rockDummy.rotation.set(random() * 3, random() * 3, random() * 3);
+      rockDummy.scale.set(scale * (0.8 + random() * 0.5), scale * 0.55, scale * (0.7 + random() * 0.65));
+      rockDummy.updateMatrix();
+      rocks.setMatrixAt(i, rockDummy.matrix);
+    }
+    rocks.instanceMatrix.needsUpdate = true;
+    rocks.castShadow = true;
+    rocks.receiveShadow = true;
+    scene.add(rocks);
+
+    playerRig.position.y = terrainHeight(0, 7);
 
     const moon = new THREE.Mesh(
       new THREE.SphereGeometry(3.2, 24, 16),
-      new THREE.MeshBasicMaterial({ color: "#f5dca0" })
+      mat("#f6eed9", 0.8, { emissive: "#c5b88d", emissiveIntensity: 0.65 })
     );
     moon.position.set(-30, 28, -82);
     scene.add(moon);
 
     const portal = new THREE.Group();
-    portal.position.set(0, 0, -48);
+    portal.position.set(0, terrainHeight(0, -48), -48);
     const portalRing = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.22, 14, 52), goldMat);
     portalRing.position.y = 2.55;
     portal.add(portalRing);
@@ -272,22 +510,39 @@ F interact · Esc release mouse</section>
     }
     scene.add(portal);
     const portalLamp = new THREE.PointLight("#60d8c8", 5, 18);
-    portalLamp.position.set(0, 2.6, -48);
+    portalLamp.position.set(0, terrainHeight(0, -48) + 2.6, -48);
     scene.add(portalLamp);
 
     function createGuardian() {
       const guardian = new THREE.Group();
       const bodyMat = mat("#40314f", 0.65, { emissive: "#1d1029", emissiveIntensity: 0.45 });
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.82, 16, 12), bodyMat);
+      const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.82, 1), bodyMat);
       body.position.y = 1.55;
-      body.scale.set(0.92, 1.18, 0.72);
+      body.scale.set(0.92, 1.12, 0.72);
       body.castShadow = true;
       guardian.add(body);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), mat("#60436f"));
+      const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.77, 1.8, 12, 2, true), mat("#211d2b", 0.94));
+      robe.position.y = 0.94;
+      robe.castShadow = true;
+      guardian.add(robe);
+      const chestPlate = new THREE.Mesh(new THREE.DodecahedronGeometry(0.52, 0), mat("#58415f", 0.55, { metalness: 0.18 }));
+      chestPlate.position.set(0, 1.78, 0.49);
+      chestPlate.scale.set(1, 0.78, 0.32);
+      chestPlate.castShadow = true;
+      guardian.add(chestPlate);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), glowMat);
+      core.position.set(0, 1.72, 0.61);
+      guardian.add(core);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 16), mat("#60436f", 0.72));
       head.position.y = 2.75;
       head.castShadow = true;
       guardian.add(head);
-      const eyeMaterial = new THREE.MeshBasicMaterial({ color: "#f3d16f" });
+      const eyeMaterial = new THREE.MeshStandardMaterial({
+        color: "#fff1bd",
+        emissive: "#ffb949",
+        emissiveIntensity: 2.8,
+        roughness: 0.32
+      });
       for (const x of [-0.2, 0.2]) {
         const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), eyeMaterial);
         eye.position.set(x, 2.82, 0.49);
@@ -303,27 +558,85 @@ F interact · Esc release mouse</section>
         const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.82, 4, 8), bodyMat);
         arm.position.set(x * 0.65, 1.55, 0);
         arm.rotation.z = x < 0 ? -0.28 : 0.28;
+        arm.rotation.x = x < 0 ? -0.08 : 0.08;
+        arm.castShadow = true;
         guardian.add(arm);
       }
+      for (const x of [-0.29, 0.29]) {
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 0.7, 4, 8), bodyMat);
+        leg.position.set(x, 0.36, 0.03);
+        leg.castShadow = true;
+        guardian.add(leg);
+        const greave = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.45, 8), mat("#51405b", 0.52, { metalness: 0.26 }));
+        greave.position.set(x, 0.25, 0.18);
+        greave.castShadow = true;
+        guardian.add(greave);
+      }
+      for (const x of [-0.68, 0.68]) {
+        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 9), mat("#63506b", 0.62, { metalness: 0.22 }));
+        pauldron.position.set(x, 2.05, 0);
+        pauldron.scale.set(1.2, 0.73, 0.83);
+        pauldron.castShadow = true;
+        guardian.add(pauldron);
+      }
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(1.25, 32),
+        new THREE.MeshBasicMaterial({ color: "#080b10", transparent: true, opacity: 0.46, depthWrite: false })
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.025;
+      guardian.add(shadow);
       const aura = new THREE.PointLight("#9c64bc", 2.1, 8);
       aura.position.y = 2.1;
       guardian.add(aura);
-      guardian.position.set(0, 0, -20);
+      guardian.position.set(0, terrainHeight(0, -20), -20);
       scene.add(guardian);
       return guardian;
     }
 
     const guardian = createGuardian();
+    let guardianGroundY = guardian.position.y;
     const sword = new THREE.Group();
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.82, 0.045), mat("#d9e3dd", 0.25, { metalness: 0.7 }));
-    blade.position.y = 0.45;
+    const bladeShape = new THREE.Shape();
+    bladeShape.moveTo(-0.09, 0.11);
+    bladeShape.lineTo(-0.115, 0.67);
+    bladeShape.quadraticCurveTo(-0.04, 0.83, 0, 0.99);
+    bladeShape.quadraticCurveTo(0.04, 0.83, 0.115, 0.67);
+    bladeShape.lineTo(0.09, 0.11);
+    bladeShape.closePath();
+    const bladeGeometry = new THREE.ExtrudeGeometry(bladeShape, {
+      depth: 0.045,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      bevelSize: 0.012,
+      bevelThickness: 0.012
+    });
+    const blade = new THREE.Mesh(bladeGeometry, mat("#d9ddd9", 0.28, { metalness: 0.78 }));
+    blade.position.z = -0.022;
+    blade.castShadow = true;
     sword.add(blade);
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.075, 0.09), goldMat);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 24, Math.PI), goldMat);
     guard.position.y = 0.06;
+    guard.rotation.z = Math.PI;
     sword.add(guard);
     const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.28, 8), barkMat);
     grip.position.y = -0.12;
     sword.add(grip);
+    const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), goldMat);
+    pommel.position.y = -0.29;
+    sword.add(pommel);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.19, 10), goldMat);
+    cuff.position.set(-0.02, -0.4, 0.03);
+    cuff.rotation.z = -0.3;
+    sword.add(cuff);
+    const forearm = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.12, 0.55, 4, 8),
+      mat("#4b4d46", 0.92)
+    );
+    forearm.position.set(-0.04, -0.69, 0.1);
+    forearm.rotation.z = -0.24;
+    forearm.rotation.x = -0.36;
+    sword.add(forearm);
     sword.position.set(0.42, -0.46, -0.74);
     sword.rotation.set(-0.2, 0.14, -0.18);
     camera.add(sword);
@@ -493,22 +806,25 @@ F interact · Esc release mouse</section>
       const names = ["Glimmerwood", "Ember Ruins", "Moonlit Keep"];
       realmLabel.textContent = names[realm];
       const looks = [
-        { sky: "#17262b", grass: "#344a3c", path: "#857759", moon: "#f5dca0", light: "#f0dbad" },
-        { sky: "#302126", grass: "#514138", path: "#a17b58", moon: "#f6b77d", light: "#f0b887" },
-        { sky: "#151d35", grass: "#303c4b", path: "#77768b", moon: "#c5d8ff", light: "#b1c6f2" }
+        { sky: "#8b9390", grass: "#a5a58b", path: "#d3c6aa", moon: "#f6eed9", light: "#ffedce", turbidity: 9, rayleigh: 2.6 },
+        { sky: "#a16d57", grass: "#a58b64", path: "#d1a878", moon: "#ffe0bb", light: "#ffd0a1", turbidity: 5, rayleigh: 1.8 },
+        { sky: "#626e91", grass: "#8c96a0", path: "#c1bdc1", moon: "#dce5ff", light: "#c1d5ff", turbidity: 7, rayleigh: 3.2 }
       ][realm];
-      scene.background.set(looks.sky);
       scene.fog.color.set(looks.sky);
       grassMat.color.set(looks.grass);
       pathMat.color.set(looks.path);
       moon.material.color.set(looks.moon);
       moonlight.color.set(looks.light);
+      sky.material.uniforms.turbidity.value = looks.turbidity;
+      sky.material.uniforms.rayleigh.value = looks.rayleigh;
       guardianHealth = guardianMaxHealth = 120 + realm * 45;
       guardian.visible = true;
-      guardian.position.set(realm === 1 ? 5 : 0, 0, -20);
-      portal.position.set(realm === 1 ? -5 : 0, 0, -48);
-      portalLamp.position.set(portal.position.x, 2.6, portal.position.z);
-      playerRig.position.set(0, 0, 7);
+      const realmOffset = realm === 1 ? 5 : 0;
+      guardian.position.set(realmOffset, terrainHeight(realmOffset, -20), -20);
+      guardianGroundY = guardian.position.y;
+      portal.position.set(-realmOffset, terrainHeight(-realmOffset, -48), -48);
+      portalLamp.position.set(portal.position.x, portal.position.y + 2.6, portal.position.z);
+      playerRig.position.set(0, terrainHeight(0, 7), 7);
       playerRig.rotation.set(0, 0, 0);
       player.health = Math.min(player.maxHealth, player.health + 30);
       updateHealth();
@@ -604,6 +920,10 @@ F interact · Esc release mouse</section>
       }
     }
 
+    function collidesWithTree(x, z) {
+      return treeCollision.some((tree) => Math.hypot(x - tree.x, z - tree.z) < 0.48);
+    }
+
     function movePlayer(delta) {
       if (!started) return;
       const forward = new THREE.Vector3();
@@ -631,8 +951,24 @@ F interact · Esc release mouse</section>
       const inputLength = Math.hypot(forwardInput, sideInput);
       if (inputLength > 0.01) {
         const speed = 4.1 * delta / Math.max(1, inputLength);
-        playerRig.position.addScaledVector(forward, forwardInput * speed);
-        playerRig.position.addScaledVector(right, sideInput * speed);
+        const nextX = THREE.MathUtils.clamp(
+          playerRig.position.x + forward.x * forwardInput * speed + right.x * sideInput * speed,
+          -86,
+          86
+        );
+        const nextZ = THREE.MathUtils.clamp(
+          playerRig.position.z + forward.z * forwardInput * speed + right.z * sideInput * speed,
+          -86,
+          86
+        );
+        if (!collidesWithTree(nextX, nextZ)) {
+          playerRig.position.x = nextX;
+          playerRig.position.z = nextZ;
+        } else {
+          if (!collidesWithTree(nextX, playerRig.position.z)) playerRig.position.x = nextX;
+          if (!collidesWithTree(playerRig.position.x, nextZ)) playerRig.position.z = nextZ;
+        }
+        playerRig.position.y = terrainHeight(playerRig.position.x, playerRig.position.z);
       }
     }
 
@@ -642,7 +978,7 @@ F interact · Esc release mouse</section>
       movePlayer(delta);
       portalRing.rotation.z = Math.sin(time * 0.001) * 0.025;
       portalLight.material.opacity = 0.38 + Math.sin(time * 0.002) * 0.1;
-      guardian.position.y = Math.sin(time * 0.0018) * 0.12;
+      guardian.position.y = guardianGroundY + Math.sin(time * 0.0018) * 0.12;
       guardian.rotation.y = Math.sin(time * 0.0007) * 0.12;
       for (const firefly of fireflies) {
         firefly.mesh.position.y = firefly.baseY + Math.sin(time * 0.001 + firefly.offset) * 0.28;
@@ -658,7 +994,7 @@ F interact · Esc release mouse</section>
             showToast("The guardian's dusk-bolt finds you.");
             if (player.health === 0) {
               player.health = player.maxHealth;
-              playerRig.position.set(0, 0, 7);
+              playerRig.position.set(0, terrainHeight(0, 7), 7);
               updateHealth();
               showToast("The beacon restores you. Try again.");
             }

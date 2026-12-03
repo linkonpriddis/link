@@ -1,4 +1,4 @@
-TWILIGHT REALM
+EMBERWILD
 
 Play online: https://linkonpriddis.github.io/link/
 
@@ -9,23 +9,22 @@ Play on desktop
    in the terminal.
 4. Press Ctrl+C in the terminal to stop the game server.
 
-Desktop controls: WASD or arrow keys to move, mouse to look, Shift to sprint,
-Space to jump, click or J to strike, E to cast, Q to heal, and F to interact.
-Explore a broad open frontier with four changing biomes and no portal
-teleporting you back to the start.
-Visit the market and inn inside Brackenford's complete perimeter wall. Enter
-through its guarded south gate, then cross the broad stone Crownward Court to
-reach the enlarged Dawnspire Castle and its gate guards.
+Controls
+- WASD or arrow keys: move.
+- Right mouse drag: orbit the third-person camera.
+- Mouse wheel: zoom.
+- Shift: sprint; Space: jump.
+- Click or J: strike; E: interact with nearby shrines and landmarks.
+- C: toggle optional webcam pose tracking.
 
-VR
-Use the Enter VR button in a WebXR-compatible browser and headset.
-Head movement tracks your view. Use the left controller stick to move;
-pinch the right hand to strike and the left hand to cast.
-WebXR requires HTTPS or localhost. For a headset accessing another
-computer, serve the game from an HTTPS address.
+The webcam mode requests camera permission only when enabled. Lean to steer
+and raise your right hand to jump. Camera access requires HTTPS or localhost.
+Keyboard and mouse controls remain available without a webcam.
 
-The game loads Three.js from jsDelivr, so an internet connection is
-required when opening the page.
+Explore the procedural Mosslight Vale, follow the river, discover four wild
+shrines, then return to the old bell tower. The game loads Three.js and the
+optional MediaPipe pose tracker from public CDNs, so internet access is
+required.
 
 Publishing
 The GitHub Pages workflow deploys the game when changes are pushed to main.

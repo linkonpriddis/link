@@ -354,13 +354,17 @@ Q heal · F interact · Esc release mouse</section>
     let branchInstanceIndex = 0;
     const groves = [[-18, -38], [230, -210], [-265, -165], [110, 285], [-300, 290], [330, 210]];
     for (let i = 0; i < treeCount; i++) {
-      const grove = groves[Math.floor(random() * groves.length)];
-      const angle = random() * Math.PI * 2;
-      const radius = 15 + Math.sqrt(random()) * 115;
-      let x = grove[0] + Math.cos(angle) * radius;
-      let z = grove[1] + Math.sin(angle) * radius;
-      const roadCenter = Math.sin(z * 0.038) * 1.25;
-      if (z >= -340 && z <= 14 && Math.abs(x - roadCenter) < 6.2) x += x < roadCenter ? -7 : 7;
+      let x;
+      let z;
+      do {
+        const grove = groves[Math.floor(random() * groves.length)];
+        const angle = random() * Math.PI * 2;
+        const radius = 15 + Math.sqrt(random()) * 115;
+        x = grove[0] + Math.cos(angle) * radius;
+        z = grove[1] + Math.sin(angle) * radius;
+        const roadCenter = Math.sin(z * 0.038) * 1.25;
+        if (z >= -340 && z <= 14 && Math.abs(x - roadCenter) < 6.2) x += x < roadCenter ? -7 : 7;
+      } while (Math.hypot(x, z + 143) < 66 || Math.hypot(x, z + 314) < 62);
       treeCollision.push({ x, z });
       const height = 5.2 + random() * 4.3;
       const baseY = terrainHeight(x, z);
@@ -454,7 +458,9 @@ Q heal · F interact · Esc release mouse</section>
       const x = (random() - 0.5) * 940;
       const z = (random() - 0.5) * 940;
       const pathCenter = Math.sin(z * 0.038) * 1.25;
-      if (z >= -340 && z <= 14 && Math.abs(x - pathCenter) < 3.3) {
+      const inTown = Math.hypot(x, z + 143) < 66;
+      const atCastle = Math.hypot(x, z + 314) < 62;
+      if (inTown || atCastle || (z >= -340 && z <= 14 && Math.abs(x - pathCenter) < 3.3)) {
         grassDummy.position.set(x, -100, z);
       } else {
         grassDummy.position.set(x, terrainHeight(x, z) + 0.015, z);
@@ -479,7 +485,11 @@ Q heal · F interact · Esc release mouse</section>
       const x = (random() - 0.5) * 900;
       const z = (random() - 0.5) * 900;
       const scale = 0.24 + random() * 1.05;
-      rockDummy.position.set(x, terrainHeight(x, z) + scale * 0.38, z);
+      if (Math.hypot(x, z + 143) < 66 || Math.hypot(x, z + 314) < 62) {
+        rockDummy.position.set(x, -100, z);
+      } else {
+        rockDummy.position.set(x, terrainHeight(x, z) + scale * 0.38, z);
+      }
       rockDummy.rotation.set(random() * 3, random() * 3, random() * 3);
       rockDummy.scale.set(scale * (0.8 + random() * 0.5), scale * 0.55, scale * (0.7 + random() * 0.65));
       rockDummy.updateMatrix();
@@ -500,7 +510,7 @@ Q heal · F interact · Esc release mouse</section>
     scene.add(moon);
 
     const portal = new THREE.Group();
-    portal.position.set(0, terrainHeight(0, -48), -48);
+    portal.position.set(0, terrainHeight(0, -291), -291);
     const portalRing = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.22, 14, 52), goldMat);
     portalRing.position.y = 2.55;
     portal.add(portalRing);
@@ -521,8 +531,414 @@ Q heal · F interact · Esc release mouse</section>
     }
     scene.add(portal);
     const portalLamp = new THREE.PointLight("#60d8c8", 5, 18);
-    portalLamp.position.set(0, terrainHeight(0, -48) + 2.6, -48);
+    portalLamp.position.set(0, terrainHeight(0, -291) + 2.6, -291);
     scene.add(portalLamp);
+
+    const townBlock = mat("#9a7955", 0.96, { map: makeTexture("#735c42", 18), bumpScale: 0.06 });
+    const timberMat = mat("#514035", 0.92, { map: barkTexture, bumpScale: 0.08 });
+    const roofMats = ["#4c514e", "#596052", "#625345", "#464b50"].map((color) => mat(color, 0.9));
+    const plasterMats = ["#bba98b", "#c5b496", "#a99c83", "#d0bea0"].map((color) => mat(color, 0.96));
+    const windowMat = mat("#f6d79a", 0.35, { emissive: "#efad55", emissiveIntensity: 0.7 });
+    const windowDarkMat = mat("#26343a", 0.7);
+    const marketCloth = ["#a55643", "#d0b779", "#667a6a"].map((color) => mat(color, 0.95));
+    const village = new THREE.Group();
+    village.position.set(0, terrainHeight(0, -143), -143);
+    scene.add(village);
+
+    const square = new THREE.Mesh(new THREE.CircleGeometry(13, 36), pathMat);
+    square.rotation.x = -Math.PI / 2;
+    square.position.set(11, terrainHeight(11, -143) - terrainHeight(0, -143) + 0.045, 0);
+    square.receiveShadow = true;
+    village.add(square);
+
+    function createCottage(x, z, width, depth, wallHeight, roofHeight, variation) {
+      const base = terrainHeight(x, -143 + z) - terrainHeight(0, -143);
+      const cottage = new THREE.Group();
+      cottage.position.set(x, base, z);
+      const plaster = plasterMats[variation % plasterMats.length];
+      const roof = roofMats[variation % roofMats.length];
+
+      const walls = box(cottage, [width, wallHeight, depth], [0, wallHeight / 2, 0], plaster);
+      walls.castShadow = true;
+      box(cottage, [width + 0.32, 0.25, depth + 0.3], [0, 0.14, 0], timberMat);
+
+      const slopeLength = Math.hypot(width / 2 + 0.3, roofHeight);
+      const slopeAngle = Math.atan2(roofHeight, width / 2 + 0.3);
+      const roofPanelGeometry = new THREE.BoxGeometry(slopeLength, 0.24, depth + 0.65);
+      const leftRoof = new THREE.Mesh(roofPanelGeometry, roof);
+      leftRoof.position.set(-width / 4, wallHeight + roofHeight / 2, 0);
+      leftRoof.rotation.z = slopeAngle;
+      leftRoof.castShadow = true;
+      cottage.add(leftRoof);
+      const rightRoof = new THREE.Mesh(roofPanelGeometry, roof);
+      rightRoof.position.set(width / 4, wallHeight + roofHeight / 2, 0);
+      rightRoof.rotation.z = -slopeAngle;
+      rightRoof.castShadow = true;
+      cottage.add(rightRoof);
+      for (const xSide of [-1, 1]) {
+        const beam = box(cottage, [0.2, wallHeight, 0.22], [xSide * (width / 2 - 0.1), wallHeight / 2, depth / 2 - 0.03], timberMat);
+        beam.castShadow = false;
+      }
+
+      const doorWidth = Math.min(1.2, width * 0.2);
+      box(cottage, [doorWidth, wallHeight * 0.67, 0.14], [0, wallHeight * 0.34, depth / 2 + 0.08], timberMat);
+      box(cottage, [doorWidth * 0.72, wallHeight * 0.62, 0.08], [0, wallHeight * 0.31, depth / 2 + 0.17], townBlock);
+      box(cottage, [doorWidth * 1.45, 0.16, 0.5], [0, wallHeight * 0.67, depth / 2 + 0.19], roof);
+
+      for (const xSide of [-1, 1]) {
+        const wx = xSide * width * 0.28;
+        box(cottage, [0.95, 1.05, 0.12], [wx, wallHeight * 0.55, depth / 2 + 0.08], timberMat);
+        box(cottage, [0.67, 0.77, 0.07], [wx, wallHeight * 0.55, depth / 2 + 0.16], windowDarkMat);
+        box(cottage, [0.1, 0.8, 0.08], [wx, wallHeight * 0.55, depth / 2 + 0.21], windowMat);
+        box(cottage, [0.7, 0.09, 0.08], [wx, wallHeight * 0.55, depth / 2 + 0.21], windowMat);
+        const sill = box(cottage, [1.12, 0.12, 0.24], [wx, wallHeight * 0.55 - 0.52, depth / 2 + 0.18], timberMat);
+        sill.castShadow = false;
+      }
+
+      const chimney = box(cottage, [0.7, 1.35, 0.65], [width * 0.24, wallHeight + roofHeight + 0.25, -depth * 0.19], stoneMat);
+      chimney.castShadow = true;
+      box(cottage, [0.84, 0.17, 0.8], [width * 0.24, wallHeight + roofHeight + 0.94, -depth * 0.19], stoneMat);
+      village.add(cottage);
+      treeCollision.push({ x, z: -143 + z, radius: Math.max(width, depth) * 0.48 });
+    }
+
+    const cottagePlan = [
+      [-17, -23, 7.5, 6, 3.8, 2.1], [17, -25, 8, 6.5, 4.2, 2.4],
+      [-29, -7, 7, 6, 3.6, 1.9], [29, -7, 8.5, 7, 4.4, 2.5],
+      [-20, 12, 8, 7, 4, 2.15], [20, 13, 7.5, 6, 3.8, 1.9],
+      [-32, 32, 8.5, 7.5, 4.3, 2.4], [-13, 34, 7.5, 6, 3.9, 2.1],
+      [15, 35, 8.5, 7, 4.4, 2.55], [33, 25, 7.5, 6, 3.8, 2.1],
+      [-39, 10, 7, 6, 3.7, 1.9], [40, -20, 8, 6, 4, 2.3],
+      [-33, -29, 7.5, 6, 3.8, 2.1], [1, 43, 9.5, 8, 5, 2.8]
+    ];
+    cottagePlan.forEach((plan, index) => createCottage(...plan, index));
+
+    const inn = new THREE.Group();
+    inn.position.set(-24, terrainHeight(-24, -97) - terrainHeight(0, -143), 46);
+    village.add(inn);
+    box(inn, [13, 6, 10], [0, 3, 0], plasterMats[0]);
+    box(inn, [13.5, 0.25, 10.5], [0, 0.16, 0], timberMat);
+    const innRoof = new THREE.Mesh(new THREE.ConeGeometry(8, 4.5, 4), roofMats[1]);
+    innRoof.position.set(0, 8.2, 0);
+    innRoof.rotation.y = Math.PI / 4;
+    innRoof.scale.z = 0.76;
+    innRoof.castShadow = true;
+    inn.add(innRoof);
+    box(inn, [2.4, 0.34, 0.3], [0, 6.2, 5.18], timberMat);
+    box(inn, [1.95, 0.26, 0.1], [0, 6.2, 5.4], goldMat);
+    box(inn, [2, 2.4, 0.14], [0, 1.25, 5.12], timberMat);
+    box(inn, [1.25, 1.7, 0.08], [0, 1, 5.23], townBlock);
+    for (const x of [-4, 4]) {
+      box(inn, [1.3, 1.35, 0.12], [x, 3.3, 5.12], timberMat);
+      box(inn, [0.92, 0.97, 0.07], [x, 3.3, 5.2], windowMat);
+      box(inn, [1.5, 0.12, 0.2], [x, 2.58, 5.18], timberMat);
+    }
+
+    const well = new THREE.Group();
+    well.position.set(11, terrainHeight(11, -143) - terrainHeight(0, -143), 0);
+    village.add(well);
+    const wellBase = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, 0.95, 12), stoneMat);
+    wellBase.position.y = 0.48;
+    wellBase.castShadow = true;
+    well.add(wellBase);
+    const water = new THREE.Mesh(
+      new THREE.CircleGeometry(0.94, 24),
+      mat("#527b7a", 0.23, { metalness: 0.18 })
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = 0.89;
+    well.add(water);
+    for (const x of [-0.95, 0.95]) {
+      box(well, [0.16, 2.5, 0.18], [x, 2.2, 0], timberMat);
+    }
+    const wellRoof = new THREE.Mesh(new THREE.ConeGeometry(1.65, 1.25, 4), roofMats[0]);
+    wellRoof.position.y = 3.75;
+    wellRoof.rotation.y = Math.PI / 4;
+    wellRoof.castShadow = true;
+    well.add(wellRoof);
+
+    function makeSignTexture(label) {
+      const board = document.createElement("canvas");
+      board.width = 512;
+      board.height = 128;
+      const context = board.getContext("2d");
+      context.fillStyle = "#493a2b";
+      context.fillRect(0, 0, board.width, board.height);
+      context.strokeStyle = "#c2a676";
+      context.lineWidth = 8;
+      context.strokeRect(7, 7, board.width - 14, board.height - 14);
+      context.fillStyle = "#f0e2c4";
+      context.font = "bold 48px Georgia";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(label, board.width / 2, board.height / 2);
+      const texture = new THREE.CanvasTexture(board);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }
+
+    const innSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4, 0.6),
+      new THREE.MeshStandardMaterial({ map: makeSignTexture("THE WAYFARER"), roughness: 0.9 })
+    );
+    innSign.position.set(0, 6.2, 5.55);
+    inn.add(innSign);
+
+    for (let stall = 0; stall < 3; stall++) {
+      const stand = new THREE.Group();
+      const x = 5 + stall * 6;
+      const z = 7 + (stall % 2) * 2;
+      stand.position.set(x, terrainHeight(x, -143 + z) - terrainHeight(0, -143), z);
+      village.add(stand);
+      box(stand, [4.5, 0.35, 2.8], [0, 1.05, 0], timberMat);
+      for (const postX of [-1.9, 1.9]) {
+        box(stand, [0.14, 2.65, 0.14], [postX, 1.42, 0], timberMat);
+      }
+      const canopy = box(stand, [5, 0.18, 3.5], [0, 2.8, 0], marketCloth[stall]);
+      canopy.castShadow = true;
+      for (const strip of [-1.55, -0.55, 0.55, 1.55]) {
+        box(stand, [0.24, 0.22, 3.52], [strip, 2.75, 0], plasterMats[1]);
+      }
+      for (let goods = 0; goods < 4; goods++) {
+        const basket = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), marketCloth[(stall + goods) % marketCloth.length]);
+        basket.position.set(-1.35 + goods * 0.88, 1.38, 0.25);
+        basket.scale.set(1, 0.65, 0.8);
+        basket.castShadow = true;
+        stand.add(basket);
+      }
+    }
+
+    const lampMat = mat("#ffe0a2", 0.3, { emissive: "#ffb84e", emissiveIntensity: 1.6 });
+    for (const [x, z] of [[-8, -16], [8, -16], [-8, 18], [38, 8], [-39, 4], [1, 48]]) {
+      const post = new THREE.Group();
+      post.position.set(x, terrainHeight(x, -143 + z) - terrainHeight(0, -143), z);
+      village.add(post);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 3.2, 7), timberMat);
+      shaft.position.y = 1.6;
+      shaft.castShadow = true;
+      post.add(shaft);
+      const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.65, 0.5), lampMat);
+      lantern.position.y = 3.35;
+      lantern.castShadow = true;
+      post.add(lantern);
+      const lanternLight = new THREE.PointLight("#ffc77b", 1.5, 9);
+      lanternLight.position.y = 3.4;
+      post.add(lanternLight);
+    }
+
+    const townGate = new THREE.Group();
+    townGate.position.set(0, terrainHeight(0, -89) - terrainHeight(0, -143), 54);
+    village.add(townGate);
+    for (const x of [-5.4, 5.4]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.3, 5.4, 8), timberMat);
+      post.position.set(x, 2.7, 0);
+      post.castShadow = true;
+      townGate.add(post);
+    }
+    box(townGate, [12, 0.5, 0.7], [0, 5.25, 0], timberMat);
+    const townSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.6, 1.25),
+      new THREE.MeshStandardMaterial({ map: makeSignTexture("BRACKENFORD"), roughness: 0.86 })
+    );
+    townSign.position.set(0, 5.1, 0.42);
+    townGate.add(townSign);
+
+    const villagerMaterials = ["#667a71", "#806755", "#7d8060", "#686a83", "#9a7958"].map((color) => mat(color, 0.95));
+    for (let i = 0; i < 9; i++) {
+      const person = new THREE.Group();
+      const x = [-5, 3, 8, 15, 20, -8, 18, 30, -23][i];
+      const z = [4, 4, 10, 4, 13, 30, -11, 19, 20][i];
+      person.position.set(x, terrainHeight(x, -143 + z) - terrainHeight(0, -143), z);
+      person.rotation.y = (i * 1.7) % (Math.PI * 2);
+      village.add(person);
+      const clothing = villagerMaterials[i % villagerMaterials.length];
+      const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 1.2, 9), clothing);
+      robe.position.y = 0.83;
+      robe.castShadow = true;
+      person.add(robe);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mat("#b98c67", 0.94));
+      head.position.y = 1.62;
+      person.add(head);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.42, 7), timberMat);
+      cap.position.y = 1.94;
+      person.add(cap);
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.42, 3, 6), clothing);
+        arm.position.set(side * 0.29, 0.97, 0.03);
+        arm.rotation.z = side * -0.22;
+        person.add(arm);
+        const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.38, 6), barkMat);
+        boot.position.set(side * 0.14, 0.2, 0);
+        person.add(boot);
+      }
+    }
+
+    const castle = new THREE.Group();
+    castle.position.set(0, terrainHeight(0, -314), -314);
+    scene.add(castle);
+    const castleStone = mat("#aaa99a", 0.92, { map: makeTexture("#777b77", 31), bumpScale: 0.05 });
+    const castleTrim = mat("#d0c49f", 0.86);
+    const castleRoof = mat("#435960", 0.68, { metalness: 0.16 });
+    const groundLevel = (x, z) => terrainHeight(castle.position.x + x, castle.position.z + z) - castle.position.y;
+    const keepBase = groundLevel(0, 0);
+    const foundation = box(castle, [40, 3.5, 39], [0, keepBase + 1.75, 0], castleStone);
+    foundation.castShadow = true;
+    box(castle, [32, 15, 27], [0, keepBase + 11, -2], castleStone);
+    box(castle, [35, 1.1, 29], [0, keepBase + 18.7, -2], castleTrim);
+    box(castle, [21, 21, 18], [0, keepBase + 29, -5], castleStone);
+    box(castle, [24, 1.1, 21], [0, keepBase + 39.7, -5], castleTrim);
+
+    for (const x of [-18, 18]) {
+      const base = groundLevel(x, 0);
+      box(castle, [2.4, 12, 31], [x, base + 6, 0], castleStone);
+      box(castle, [3, 0.9, 32], [x, base + 12.45, 0], castleTrim);
+      for (let z = -14; z <= 14; z += 5.5) {
+        box(castle, [1.15, 1.5, 1.25], [x, base + 13.65, z], castleStone);
+      }
+    }
+    for (const x of [-13.25, 13.25]) {
+      const base = groundLevel(x, 14);
+      box(castle, [9.5, 10.5, 2.4], [x, base + 5.25, 14], castleStone);
+      box(castle, [9.8, 0.8, 2.8], [x, base + 11, 14], castleTrim);
+      for (const offset of [-3.6, 0, 3.6]) {
+        box(castle, [1.15, 1.4, 1.35], [x + offset, base + 12.1, 14], castleStone);
+      }
+    }
+
+    for (const x of [-18, 18]) {
+      for (const z of [-17, 14]) {
+        const towerY = groundLevel(x, z);
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.8, 27, 12, 1), castleStone);
+        tower.position.set(x, towerY + 13.5, z);
+        tower.castShadow = true;
+        tower.receiveShadow = true;
+        castle.add(tower);
+        const trim = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 4.8, 1.15, 12), castleTrim);
+        trim.position.set(x, towerY + 26.5, z);
+        trim.castShadow = true;
+        castle.add(trim);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(5.5, 10, 12), castleRoof);
+        roof.position.set(x, towerY + 32, z);
+        roof.castShadow = true;
+        castle.add(roof);
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), goldMat);
+        finial.position.set(x, towerY + 37.1, z);
+        castle.add(finial);
+      }
+    }
+
+    for (const x of [-15, 15]) {
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(11, 12, 4), castleRoof);
+      roof.position.set(x, keepBase + 47, -5);
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      castle.add(roof);
+    }
+    const mainRoof = new THREE.Mesh(new THREE.ConeGeometry(15, 14, 4), castleRoof);
+    mainRoof.position.set(0, keepBase + 50, -5);
+    mainRoof.rotation.y = Math.PI / 4;
+    mainRoof.castShadow = true;
+    castle.add(mainRoof);
+
+    for (const floor of [keepBase + 8, keepBase + 17, keepBase + 27, keepBase + 38]) {
+      for (const x of [-12, -6, 0, 6, 12]) {
+        const window = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 2.5, 0.16),
+          floor === keepBase + 8 ? windowDarkMat : windowMat
+        );
+        window.position.set(x, floor, floor <= keepBase + 18.7 ? 11.62 : 4.12);
+        window.castShadow = true;
+        castle.add(window);
+      }
+    }
+
+    const entryGate = new THREE.Group();
+    entryGate.position.set(0, terrainHeight(0, -292), -292);
+    scene.add(entryGate);
+    const guardArmor = mat("#777d77", 0.48, { metalness: 0.42 });
+    const guardCloth = mat("#374d51", 0.88);
+    for (const side of [-1, 1]) {
+      const guard = new THREE.Group();
+      guard.position.set(side * 6.2, 0, 3.2);
+      entryGate.add(guard);
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.35, 1, 5, 8), guardCloth);
+      body.position.y = 1.15;
+      body.castShadow = true;
+      guard.add(body);
+      const cuirass = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.82, 0.2), guardArmor);
+      cuirass.position.set(0, 1.5, 0.2);
+      cuirass.castShadow = true;
+      guard.add(cuirass);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), mat("#b98c67", 0.95));
+      head.position.y = 2.1;
+      guard.add(head);
+      const helm = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.48, 8), guardArmor);
+      helm.position.y = 2.42;
+      guard.add(helm);
+      const shield = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.86, 0.16), castleTrim);
+      shield.position.set(side * 0.52, 1.25, 0.22);
+      shield.rotation.z = side * -0.12;
+      guard.add(shield);
+      const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 3.8, 6), timberMat);
+      spear.position.set(-side * 0.58, 2.1, 0);
+      spear.rotation.z = side * 0.08;
+      spear.castShadow = true;
+      guard.add(spear);
+      const spearhead = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.52, 5), guardArmor);
+      spearhead.position.set(-side * 0.58, 4.23, 0);
+      guard.add(spearhead);
+    }
+    for (const x of [-12, 12]) {
+      const gatehouse = new THREE.Mesh(new THREE.BoxGeometry(8, 15, 8), castleStone);
+      gatehouse.position.set(x, 7.5, 0);
+      gatehouse.castShadow = true;
+      gatehouse.receiveShadow = true;
+      entryGate.add(gatehouse);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(9, 0.9, 9), castleTrim);
+      cap.position.set(x, 15.1, 0);
+      entryGate.add(cap);
+      for (let crenel = -1; crenel <= 1; crenel++) {
+        box(entryGate, [1.45, 1.5, 1.3], [x + crenel * 2.5, 16.25, 0], castleStone);
+      }
+      const turretRoof = new THREE.Mesh(new THREE.ConeGeometry(5, 8, 8), castleRoof);
+      turretRoof.position.set(x, 21, 0);
+      turretRoof.castShadow = true;
+      entryGate.add(turretRoof);
+    }
+    for (const x of [-12, 12]) {
+      const standard = box(entryGate, [0.18, 5.2, 0.1], [x, 7.5, 4.12], timberMat);
+      standard.castShadow = false;
+      const banner = box(entryGate, [2.4, 3.6, 0.11], [x, 7.4, 4.2], marketCloth[0]);
+      banner.castShadow = false;
+      const emblem = new THREE.Mesh(new THREE.OctahedronGeometry(0.52, 0), goldMat);
+      emblem.position.set(x, 7.55, 4.3);
+      entryGate.add(emblem);
+    }
+    const entryLintel = box(entryGate, [18, 3, 5], [0, 12.6, 0], castleStone);
+    entryLintel.castShadow = true;
+    const castleNameplate = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.5, 1.15),
+      new THREE.MeshStandardMaterial({ map: makeSignTexture("DAWNSPIRE"), roughness: 0.84 })
+    );
+    castleNameplate.position.set(0, 12.5, 2.58);
+    entryGate.add(castleNameplate);
+    const gateArch = new THREE.Mesh(
+      new THREE.TorusGeometry(5.8, 1, 8, 20, Math.PI),
+      castleTrim
+    );
+    gateArch.position.set(0, 0.1, 2);
+    gateArch.rotation.z = Math.PI;
+    entryGate.add(gateArch);
+
+    treeCollision.push(
+      { x: 0, z: -319, radius: 13 },
+      { x: -18, z: -331, radius: 4.8 },
+      { x: 18, z: -331, radius: 4.8 },
+      { x: -18, z: -300, radius: 4.8 },
+      { x: 18, z: -300, radius: 4.8 },
+      { x: -12, z: -292, radius: 4.8 },
+      { x: 12, z: -292, radius: 4.8 }
+    );
 
     function createGuardian() {
       const guardian = new THREE.Group();
@@ -600,7 +1016,7 @@ Q heal · F interact · Esc release mouse</section>
       const aura = new THREE.PointLight("#9c64bc", 2.1, 8);
       aura.position.y = 2.1;
       guardian.add(aura);
-      guardian.position.set(0, terrainHeight(0, -20), -20);
+      guardian.position.set(0, terrainHeight(0, -265), -265);
       scene.add(guardian);
       return guardian;
     }
@@ -828,6 +1244,9 @@ Q heal · F interact · Esc release mouse</section>
 
     function updateBiome() {
       const { x, z } = playerRig.position;
+      const inTown = Math.abs(x) < 52 && z > -196 && z < -83;
+      const atCastle = Math.abs(x) < 48 && z > -370 && z < -265;
+      const locationName = inTown ? "Brackenford" : atCastle ? "Dawnspire Castle" : "";
       const biome = x > 150 && z < -70
         ? biomes[1]
         : x < -150
@@ -835,24 +1254,32 @@ Q heal · F interact · Esc release mouse</section>
           : z > 160
             ? biomes[3]
             : biomes[0];
-      if (biome.name === activeBiome) return;
-      activeBiome = biome.name;
-      realmLabel.textContent = biome.name;
-      scene.fog.color.set(biome.sky);
-      grassMat.color.set(biome.grass);
-      pathMat.color.set(biome.path);
-      leafInstances.material.color.set(biome.foliage);
-      grassBlades.material.color.set(biome.grass);
-      moon.material.color.set(biome.moon);
-      moonlight.color.set(biome.light);
-      sky.material.uniforms.turbidity.value = biome.turbidity;
-      sky.material.uniforms.rayleigh.value = biome.rayleigh;
+      if (biome.name !== activeBiome) {
+        activeBiome = biome.name;
+        scene.fog.color.set(biome.sky);
+        grassMat.color.set(biome.grass);
+        pathMat.color.set(biome.path);
+        leafInstances.material.color.set(biome.foliage);
+        grassBlades.material.color.set(biome.grass);
+        moon.material.color.set(biome.moon);
+        moonlight.color.set(biome.light);
+        sky.material.uniforms.turbidity.value = biome.turbidity;
+        sky.material.uniforms.rayleigh.value = biome.rayleigh;
+      }
+      realmLabel.textContent = locationName || biome.name;
     }
 
     function interact() {
       if (!started) return;
-      if (getPlayerPosition().distanceTo(portal.position.clone().add(new THREE.Vector3(0, 2, 0))) > 5.5) {
-        showToast("There is nothing close enough to interact with.");
+      const playerWorldPosition = getPlayerPosition();
+      if (playerWorldPosition.distanceTo(portal.position.clone().add(new THREE.Vector3(0, 2, 0))) > 5.5) {
+        if (Math.hypot(playerWorldPosition.x, playerWorldPosition.z + 143) < 20) {
+          showToast("Brackenford's market is open. The inn is just off the square.");
+        } else if (Math.hypot(playerWorldPosition.x, playerWorldPosition.z + 314) < 48) {
+          showToast("Dawnspire Castle watches over the old frontier road.");
+        } else {
+          showToast("There is nothing close enough to interact with.");
+        }
         return;
       }
       if (!guardianDefeated) { showToast("A ward seals the portal. Find the guardian."); return; }
@@ -978,7 +1405,7 @@ Q heal · F interact · Esc release mouse</section>
     }
 
     function collidesWithTree(x, z) {
-      return treeCollision.some((tree) => Math.hypot(x - tree.x, z - tree.z) < 0.48);
+      return treeCollision.some((tree) => Math.hypot(x - tree.x, z - tree.z) < (tree.radius ?? 0.48));
     }
 
     function movePlayer(delta) {

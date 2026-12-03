@@ -13,6 +13,8 @@ Desktop controls: WASD or arrow keys to move, mouse to look, Shift to sprint,
 Space to jump, click or J to strike, E to cast, Q to heal, and F to interact.
 Explore a broad open frontier with four changing biomes and no portal
 teleporting you back to the start.
+Visit the market and inn at Brackenford, then follow the road to Dawnspire
+Castle, its gate guards, and the nearby guardian.
 
 VR
 Use the Enter VR button in a WebXR-compatible browser and headset.

@@ -570,8 +570,9 @@ Click / J strike · C webcam controls</div>
         cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
         video.srcObject = cameraStream;
         await video.play();
-        const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/+esm");
-        const files = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/wasm");
+        const visionBase = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3";
+        const vision = await import(`${visionBase}/vision_bundle.mjs`);
+        const files = await vision.FilesetResolver.forVisionTasks(`${visionBase}/wasm`);
         const modelAssetPath = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
         const options = { baseOptions: { modelAssetPath }, runningMode: "VIDEO", numPoses: 1 };
         try {

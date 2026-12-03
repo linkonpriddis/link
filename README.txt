@@ -1,5 +1,7 @@
 TWILIGHT REALM
 
+Play online: https://linkonpriddis.github.io/link/
+
 Play on desktop
 1. Open a terminal in the game folder.
 2. Run: python3 play.py (Windows: py play.py)

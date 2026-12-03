@@ -381,6 +381,7 @@ Q heal · F interact · Esc release mouse</section>
     const leafGeometry = new THREE.SphereGeometry(1, 10, 8);
     const treeCount = 420;
     const treeCollision = [];
+    const nearTown = (x, z) => Math.abs(x) < 64 && z > -206 && z < -73;
     for (const side of [-1, 1]) {
       for (let z = -195; z >= -290; z -= 9.5) {
         const x = side * 48;
@@ -449,7 +450,7 @@ Q heal · F interact · Esc release mouse</section>
         const roadCenter = Math.sin(z * 0.038) * 1.25;
         if (z >= -340 && z <= 14 && Math.abs(x - roadCenter) < 6.2) x += x < roadCenter ? -7 : 7;
       } while (
-        Math.hypot(x, z + 143) < 66
+        nearTown(x, z)
         || Math.hypot(x, z + 314) < 62
         || (Math.abs(x) < 50 && z > -298 && z < -190)
       );
@@ -546,7 +547,7 @@ Q heal · F interact · Esc release mouse</section>
       const x = (random() - 0.5) * 940;
       const z = (random() - 0.5) * 940;
       const pathCenter = Math.sin(z * 0.038) * 1.25;
-      const inTown = Math.hypot(x, z + 143) < 66;
+      const inTown = nearTown(x, z);
       const atCastle = Math.hypot(x, z + 314) < 62;
       const inForecourt = Math.abs(x) < 50 && z > -298 && z < -190;
       if (inTown || atCastle || inForecourt || (z >= -340 && z <= 14 && Math.abs(x - pathCenter) < 3.3)) {
@@ -575,7 +576,7 @@ Q heal · F interact · Esc release mouse</section>
       const z = (random() - 0.5) * 900;
       const scale = 0.24 + random() * 1.05;
       if (
-        Math.hypot(x, z + 143) < 66
+        nearTown(x, z)
         || Math.hypot(x, z + 314) < 62
         || (Math.abs(x) < 50 && z > -298 && z < -190)
       ) {
@@ -820,21 +821,95 @@ Q heal · F interact · Esc release mouse</section>
     }
 
     const townGate = new THREE.Group();
-    townGate.position.set(0, terrainHeight(0, -89) - terrainHeight(0, -143), 54);
+    townGate.position.set(0, terrainHeight(0, -83) - terrainHeight(0, -143), 60);
     village.add(townGate);
-    for (const x of [-5.4, 5.4]) {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.3, 5.4, 8), timberMat);
-      post.position.set(x, 2.7, 0);
-      post.castShadow = true;
-      townGate.add(post);
+    const townGateTrim = mat("#d0c49f", 0.86);
+    for (const x of [-11, 11]) {
+      const pier = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4, 12, 10), stoneMat);
+      pier.position.set(x, 6, 0);
+      pier.castShadow = true;
+      pier.receiveShadow = true;
+      townGate.add(pier);
+      const capital = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.1, 0.9, 10), townGateTrim);
+      capital.position.set(x, 12.35, 0);
+      townGate.add(capital);
+      for (let crenel = -1; crenel <= 1; crenel++) {
+        box(townGate, [1.5, 1.65, 1.55], [x + crenel * 2.15, 13.55, 0], stoneMat);
+      }
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.5, 7.5, 8), roofMats[0]);
+      roof.position.set(x, 18.1, 0);
+      roof.castShadow = true;
+      townGate.add(roof);
     }
-    box(townGate, [12, 0.5, 0.7], [0, 5.25, 0], timberMat);
+    box(townGate, [18.5, 1.4, 2.6], [0, 10.1, 0], stoneMat);
     const townSign = new THREE.Mesh(
       new THREE.PlaneGeometry(6.6, 1.25),
       new THREE.MeshStandardMaterial({ map: makeSignTexture("BRACKENFORD"), roughness: 0.86 })
     );
-    townSign.position.set(0, 5.1, 0.42);
+    townSign.position.set(0, 9.8, 1.35);
     townGate.add(townSign);
+    const townArch = new THREE.Mesh(new THREE.TorusGeometry(8.8, 0.75, 10, 28, Math.PI), townGateTrim);
+    townArch.position.set(0, 0.05, 0.8);
+    townGate.add(townArch);
+
+    const townWallMat = mat("#85857c", 0.94, { map: makeTexture("#74746d", 18) });
+    const townWallTrim = mat("#a09e90", 0.91);
+    const townWallHeight = 8.5;
+    function addTownWall(x, z, length, alongX) {
+      const ground = terrainHeight(x, z);
+      const dimensions = alongX ? [length, townWallHeight, 2.8] : [2.8, townWallHeight, length];
+      box(scene, dimensions, [x, ground + townWallHeight / 2, z], townWallMat).castShadow = true;
+      const coping = alongX ? [length + 0.4, 0.65, 3.2] : [3.2, 0.65, length + 0.4];
+      box(scene, coping, [x, ground + townWallHeight + 0.32, z], townWallTrim).castShadow = true;
+      const crenelCount = Math.max(1, Math.floor(length / 3.4));
+      for (let i = 0; i < crenelCount; i++) {
+        const offset = (i - (crenelCount - 1) / 2) * (length / crenelCount);
+        const crenelSize = alongX ? [1.65, 1.3, 3.05] : [3.05, 1.3, 1.65];
+        box(
+          scene,
+          crenelSize,
+          [x + (alongX ? offset : 0), ground + townWallHeight + 1.25, z + (alongX ? 0 : offset)],
+          townWallMat
+        ).castShadow = true;
+      }
+    }
+
+    const townWallHalfWidth = 54;
+    const townWallNorth = -196;
+    const townWallSouth = -83;
+    const townWallGateHalfWidth = 9.5;
+    const addWallRun = (start, end, fixed, alongX, maxSegmentLength) => {
+      const length = end - start;
+      const segments = Math.ceil(length / maxSegmentLength);
+      for (let i = 0; i < segments; i++) {
+        const segmentStart = start + length * i / segments;
+        const segmentEnd = start + length * (i + 1) / segments;
+        const center = (segmentStart + segmentEnd) / 2;
+        addTownWall(alongX ? center : fixed, alongX ? fixed : center, segmentEnd - segmentStart, alongX);
+      }
+    };
+    addWallRun(-townWallHalfWidth, townWallHalfWidth, townWallNorth, true, 12);
+    addWallRun(-townWallHalfWidth, -townWallGateHalfWidth, townWallSouth, true, 10);
+    addWallRun(townWallGateHalfWidth, townWallHalfWidth, townWallSouth, true, 10);
+    addWallRun(townWallNorth, townWallSouth, -townWallHalfWidth, false, 12);
+    addWallRun(townWallNorth, townWallSouth, townWallHalfWidth, false, 12);
+    for (const x of [-townWallHalfWidth, townWallHalfWidth]) {
+      for (const z of [townWallNorth, townWallSouth]) {
+        const base = terrainHeight(x, z);
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(4.8, 5.2, 15, 12), townWallMat);
+        tower.position.set(x, base + 7.5, z);
+        tower.castShadow = true;
+        tower.receiveShadow = true;
+        scene.add(tower);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(5.3, 5.3, 0.9, 12), townWallTrim);
+        cap.position.set(x, base + 15.45, z);
+        scene.add(cap);
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(5.5, 8, 10), roofMats[0]);
+        roof.position.set(x, base + 20, z);
+        roof.castShadow = true;
+        scene.add(roof);
+      }
+    }
 
     const villagerMaterials = ["#667a71", "#806755", "#7d8060", "#686a83", "#9a7958"].map((color) => mat(color, 0.95));
     for (let i = 0; i < 9; i++) {
@@ -944,6 +1019,7 @@ Q heal · F interact · Esc release mouse</section>
         castle.add(window);
       }
     }
+    castle.scale.setScalar(1.6);
 
     const entryGate = new THREE.Group();
     entryGate.position.set(0, terrainHeight(0, -292), -292);
@@ -1024,11 +1100,13 @@ Q heal · F interact · Esc release mouse</section>
     entryGate.add(gateArch);
 
     treeCollision.push(
-      { x: 0, z: -319, radius: 13 },
-      { x: -18, z: -331, radius: 4.8 },
-      { x: 18, z: -331, radius: 4.8 },
-      { x: -18, z: -300, radius: 4.8 },
-      { x: 18, z: -300, radius: 4.8 },
+      { x: 0, z: -319, radius: 22 },
+      { x: -28.8, z: -341.2, radius: 7.7 },
+      { x: 28.8, z: -341.2, radius: 7.7 },
+      { x: -28.8, z: -291.6, radius: 7.7 },
+      { x: 28.8, z: -291.6, radius: 7.7 },
+      { x: -27, z: -314, radius: 4.5 },
+      { x: 27, z: -314, radius: 4.5 },
       { x: -12, z: -292, radius: 4.8 },
       { x: 12, z: -292, radius: 4.8 }
     );
@@ -1504,6 +1582,27 @@ Q heal · F interact · Esc release mouse</section>
       return treeCollision.some((tree) => Math.hypot(x - tree.x, z - tree.z) < (tree.radius ?? 0.48));
     }
 
+    function collidesWithTownWall(fromX, fromZ, toX, toZ) {
+      function crosses(axis, boundary, withinRange) {
+        const from = axis === "x" ? fromX : fromZ;
+        const to = axis === "x" ? toX : toZ;
+        if ((from < boundary && to < boundary) || (from > boundary && to > boundary) || from === to) return false;
+        const progress = (boundary - from) / (to - from);
+        if (progress < 0 || progress > 1) return false;
+        const other = axis === "x"
+          ? fromZ + (toZ - fromZ) * progress
+          : fromX + (toX - fromX) * progress;
+        return withinRange(other);
+      }
+
+      const withinTownDepth = (z) => z >= townWallNorth - 5 && z <= townWallSouth + 5;
+      const withinTownWidth = (x) => Math.abs(x) <= townWallHalfWidth + 5;
+      return crosses("x", -townWallHalfWidth, withinTownDepth)
+        || crosses("x", townWallHalfWidth, withinTownDepth)
+        || crosses("z", townWallNorth, withinTownWidth)
+        || crosses("z", townWallSouth, (x) => withinTownWidth(x) && Math.abs(x) >= townWallGateHalfWidth);
+    }
+
     function movePlayer(delta) {
       if (!started) return;
       const forward = new THREE.Vector3();
@@ -1542,12 +1641,24 @@ Q heal · F interact · Esc release mouse</section>
           -480,
           480
         );
-        if (!collidesWithTree(nextX, nextZ)) {
+        const currentX = playerRig.position.x;
+        const currentZ = playerRig.position.z;
+        if (
+          !collidesWithTownWall(currentX, currentZ, nextX, nextZ)
+          && !collidesWithTree(nextX, nextZ)
+        ) {
           playerRig.position.x = nextX;
           playerRig.position.z = nextZ;
         } else {
-          if (!collidesWithTree(nextX, playerRig.position.z)) playerRig.position.x = nextX;
-          if (!collidesWithTree(playerRig.position.x, nextZ)) playerRig.position.z = nextZ;
+          if (
+            !collidesWithTownWall(currentX, currentZ, nextX, currentZ)
+            && !collidesWithTree(nextX, currentZ)
+          ) playerRig.position.x = nextX;
+          const resolvedX = playerRig.position.x;
+          if (
+            !collidesWithTownWall(resolvedX, currentZ, resolvedX, nextZ)
+            && !collidesWithTree(resolvedX, nextZ)
+          ) playerRig.position.z = nextZ;
         }
       }
       const groundY = terrainHeight(playerRig.position.x, playerRig.position.z);

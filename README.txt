@@ -13,9 +13,9 @@ Desktop controls: WASD or arrow keys to move, mouse to look, Shift to sprint,
 Space to jump, click or J to strike, E to cast, Q to heal, and F to interact.
 Explore a broad open frontier with four changing biomes and no portal
 teleporting you back to the start.
-Visit the market and inn at Brackenford, then cross the broad stone
-Crownward Court to reach Dawnspire Castle, its gate guards, and the nearby
-guardian.
+Visit the market and inn inside Brackenford's complete perimeter wall. Enter
+through its guarded south gate, then cross the broad stone Crownward Court to
+reach the enlarged Dawnspire Castle and its gate guards.
 
 VR
 Use the Enter VR button in a WebXR-compatible browser and headset.

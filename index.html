@@ -332,6 +332,44 @@ Q heal · F interact · Esc release mouse</section>
     road.receiveShadow = true;
     scene.add(road);
 
+    const forecourtTexture = makeTexture("#858274", 23);
+    const forecourtMat = mat("#ffffff", 0.94, {
+      map: forecourtTexture,
+      bumpMap: forecourtTexture,
+      bumpScale: 0.045
+    });
+    forecourtMat.map.repeat.set(14, 18);
+    forecourtMat.bumpMap.repeat.set(14, 18);
+    const courtWidth = 94;
+    const courtDepth = 106;
+    const courtRows = 72;
+    const courtColumns = 64;
+    const courtVertices = [];
+    const courtUvs = [];
+    const courtIndices = [];
+    for (let row = 0; row <= courtRows; row++) {
+      const localZ = row / courtRows * courtDepth - courtDepth / 2;
+      const z = -244 + localZ;
+      for (let column = 0; column <= courtColumns; column++) {
+        const x = column / courtColumns * courtWidth - courtWidth / 2;
+        courtVertices.push(x, terrainHeight(x, z) + 0.055, z);
+        courtUvs.push(column / courtColumns, row / courtRows);
+        if (row < courtRows && column < courtColumns) {
+          const a = row * (courtColumns + 1) + column;
+          const b = a + courtColumns + 1;
+          courtIndices.push(a, b, a + 1, b, b + 1, a + 1);
+        }
+      }
+    }
+    const courtGeometry = new THREE.BufferGeometry();
+    courtGeometry.setAttribute("position", new THREE.Float32BufferAttribute(courtVertices, 3));
+    courtGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(courtUvs, 2));
+    courtGeometry.setIndex(courtIndices);
+    courtGeometry.computeVertexNormals();
+    const forecourt = new THREE.Mesh(courtGeometry, forecourtMat);
+    forecourt.receiveShadow = true;
+    scene.add(forecourt);
+
     let seed = 8917;
     function random() {
       seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -343,6 +381,52 @@ Q heal · F interact · Esc release mouse</section>
     const leafGeometry = new THREE.SphereGeometry(1, 10, 8);
     const treeCount = 420;
     const treeCollision = [];
+    for (const side of [-1, 1]) {
+      for (let z = -195; z >= -290; z -= 9.5) {
+        const x = side * 48;
+        const floor = terrainHeight(x, z);
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.8, 9.35), stoneMat);
+        wall.position.set(x, floor + 1.4, z);
+        wall.castShadow = true;
+        wall.receiveShadow = true;
+        scene.add(wall);
+        const coping = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.38, 9.65), stoneMat);
+        coping.position.set(x, floor + 2.97, z);
+        coping.castShadow = true;
+        scene.add(coping);
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(2.15, 3.8, 1.25), stoneMat);
+        pier.position.set(x, floor + 1.9, z - 4.1);
+        pier.castShadow = true;
+        scene.add(pier);
+        treeCollision.push({ x, z, radius: 1.25 });
+      }
+    }
+
+    const courtGlow = mat("#ffe5ae", 0.3, { emissive: "#ef9e3b", emissiveIntensity: 1.8 });
+    for (const side of [-1, 1]) {
+      for (const z of [-211, -237, -263]) {
+        const x = side * 35;
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.8, 2.3), castleTrim);
+        plinth.position.set(x, terrainHeight(x, z) + 0.4, z);
+        plinth.castShadow = true;
+        scene.add(plinth);
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.8, 4.3, 10), stoneMat);
+        column.position.set(x, terrainHeight(x, z) + 2.95, z);
+        column.castShadow = true;
+        scene.add(column);
+        const capital = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.4, 1.6), castleTrim);
+        capital.position.set(x, terrainHeight(x, z) + 5.3, z);
+        capital.castShadow = true;
+        scene.add(capital);
+        const flame = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), courtGlow);
+        flame.position.set(x, terrainHeight(x, z) + 5.75, z);
+        scene.add(flame);
+        const flameLight = new THREE.PointLight("#ffc77b", 2.1, 16);
+        flameLight.position.copy(flame.position);
+        scene.add(flameLight);
+      }
+    }
+
     const trunks = new THREE.InstancedMesh(trunkGeometry, barkMat, treeCount);
     const branches = new THREE.InstancedMesh(branchGeometry, barkMat, treeCount * 6);
     const trunkDummy = new THREE.Object3D();
@@ -364,7 +448,11 @@ Q heal · F interact · Esc release mouse</section>
         z = grove[1] + Math.sin(angle) * radius;
         const roadCenter = Math.sin(z * 0.038) * 1.25;
         if (z >= -340 && z <= 14 && Math.abs(x - roadCenter) < 6.2) x += x < roadCenter ? -7 : 7;
-      } while (Math.hypot(x, z + 143) < 66 || Math.hypot(x, z + 314) < 62);
+      } while (
+        Math.hypot(x, z + 143) < 66
+        || Math.hypot(x, z + 314) < 62
+        || (Math.abs(x) < 50 && z > -298 && z < -190)
+      );
       treeCollision.push({ x, z });
       const height = 5.2 + random() * 4.3;
       const baseY = terrainHeight(x, z);
@@ -460,7 +548,8 @@ Q heal · F interact · Esc release mouse</section>
       const pathCenter = Math.sin(z * 0.038) * 1.25;
       const inTown = Math.hypot(x, z + 143) < 66;
       const atCastle = Math.hypot(x, z + 314) < 62;
-      if (inTown || atCastle || (z >= -340 && z <= 14 && Math.abs(x - pathCenter) < 3.3)) {
+      const inForecourt = Math.abs(x) < 50 && z > -298 && z < -190;
+      if (inTown || atCastle || inForecourt || (z >= -340 && z <= 14 && Math.abs(x - pathCenter) < 3.3)) {
         grassDummy.position.set(x, -100, z);
       } else {
         grassDummy.position.set(x, terrainHeight(x, z) + 0.015, z);
@@ -485,7 +574,11 @@ Q heal · F interact · Esc release mouse</section>
       const x = (random() - 0.5) * 900;
       const z = (random() - 0.5) * 900;
       const scale = 0.24 + random() * 1.05;
-      if (Math.hypot(x, z + 143) < 66 || Math.hypot(x, z + 314) < 62) {
+      if (
+        Math.hypot(x, z + 143) < 66
+        || Math.hypot(x, z + 314) < 62
+        || (Math.abs(x) < 50 && z > -298 && z < -190)
+      ) {
         rockDummy.position.set(x, -100, z);
       } else {
         rockDummy.position.set(x, terrainHeight(x, z) + scale * 0.38, z);
@@ -1245,8 +1338,9 @@ Q heal · F interact · Esc release mouse</section>
     function updateBiome() {
       const { x, z } = playerRig.position;
       const inTown = Math.abs(x) < 52 && z > -196 && z < -83;
+      const atCourt = Math.abs(x) < 47 && z > -265 && z < -194;
       const atCastle = Math.abs(x) < 48 && z > -370 && z < -265;
-      const locationName = inTown ? "Brackenford" : atCastle ? "Dawnspire Castle" : "";
+      const locationName = inTown ? "Brackenford" : atCastle ? "Dawnspire Castle" : atCourt ? "Crownward Court" : "";
       const biome = x > 150 && z < -70
         ? biomes[1]
         : x < -150
@@ -1277,6 +1371,8 @@ Q heal · F interact · Esc release mouse</section>
           showToast("Brackenford's market is open. The inn is just off the square.");
         } else if (Math.hypot(playerWorldPosition.x, playerWorldPosition.z + 314) < 48) {
           showToast("Dawnspire Castle watches over the old frontier road.");
+        } else if (Math.abs(playerWorldPosition.x) < 47 && playerWorldPosition.z > -298 && playerWorldPosition.z < -194) {
+          showToast("The Crownward Court opens before Dawnspire Castle.");
         } else {
           showToast("There is nothing close enough to interact with.");
         }

@@ -115,23 +115,23 @@
     </section>
     <section class="hud quest" aria-live="polite">
       <span class="quest-label">The fading beacon</span>
-      <span id="objective">Find the guardian beyond the old road.</span>
+      <span id="objective">Explore the frontier. Follow the old road to the fading beacon.</span>
     </section>
     <section class="hud health-wrap" aria-label="Hero health">
       <div class="health-label">Vitality <span id="healthText">100 / 100</span></div>
       <div class="health"><div id="healthFill" class="health-fill"></div></div>
     </section>
-    <section class="hud hint">WASD move · Mouse look
-Click / Space strike · E spell · Q heal
-F interact · Esc release mouse</section>
+    <section class="hud hint">WASD move · Mouse look · Shift sprint
+Space jump · Click / J strike · E spell
+Q heal · F interact · Esc release mouse</section>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
     <section id="intro" class="intro">
       <div class="intro-card">
         <div class="eyebrow">A first-person fantasy adventure</div>
         <h1>Twilight<br>Realm</h1>
-        <p>Follow the fading beacon through a land caught between dusk and dawn. Face its ancient guardian, reclaim the light, and discover what waits beyond the portal.</p>
-        <p>On desktop, move with <b>WASD</b>, look with the mouse, strike with <b>click</b>, cast with <b>E</b>, and heal with <b>Q</b>. In VR, your headset tracks your view; use the left stick to move, pinch your right hand to strike, or pinch your left hand to cast.</p>
+        <p>Wander a wide, untamed frontier of forests, hills, and ancient ruins. Find the fading beacon, face its guardian, and explore at your own pace.</p>
+        <p>On desktop, move with <b>WASD</b>, look with the mouse, hold <b>Shift</b> to sprint, and press <b>Space</b> to jump. Strike with <b>click</b> or <b>J</b>, cast with <b>E</b>, and heal with <b>Q</b>. In VR, your headset tracks your view; use the left stick to move, pinch your right hand to strike, or pinch your left hand to cast.</p>
         <p>Serve this page from localhost or HTTPS. WebXR requires a secure browser context.</p>
         <button id="start" class="start">Begin the journey</button>
       </div>
@@ -164,7 +164,7 @@ F interact · Esc release mouse</section>
     document.body.appendChild(VRButton.createButton(renderer, { optionalFeatures: ["hand-tracking"] }));
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2("#8b9390", 0.0085);
+    scene.fog = new THREE.FogExp2("#8b9390", 0.0028);
     const sky = new Sky();
     sky.scale.setScalar(450000);
     scene.add(sky);
@@ -174,7 +174,7 @@ F interact · Esc release mouse</section>
     sky.material.uniforms.mieDirectionalG.value = 0.82;
     const sunDirection = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(86), THREE.MathUtils.degToRad(205));
     sky.material.uniforms.sunPosition.value.copy(sunDirection);
-    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 180);
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 1200);
     camera.rotation.order = "YXZ";
     const playerRig = new THREE.Group();
     playerRig.position.set(0, 0, 7);
@@ -215,9 +215,11 @@ F interact · Esc release mouse</section>
       return THREE.MathUtils.lerp(a, b, sz) * 2 - 1;
     }
     function terrainHeight(x, z) {
-      return valueNoise(x * 0.045, z * 0.045) * 0.72
-        + valueNoise(x * 0.14, z * 0.14) * 0.2
-        + valueNoise(x * 0.36, z * 0.36) * 0.045;
+      const mountain = Math.pow(Math.max(0, valueNoise(x * 0.004 + 17, z * 0.004 - 9)), 2) * 25;
+      return mountain
+        + valueNoise(x * 0.009, z * 0.009) * 6
+        + valueNoise(x * 0.026, z * 0.026) * 1.2
+        + valueNoise(x * 0.11, z * 0.11) * 0.12;
     }
     function periodicNoise(x, z, cells) {
       const ix = Math.floor(x);
@@ -264,6 +266,9 @@ F interact · Esc release mouse</section>
     const grassTexture = makeTexture("#727c58", 1);
     const pathTexture = makeTexture("#82775f", 4);
     const barkTexture = makeTexture("#544638", 9);
+    grassTexture.repeat.set(62, 62);
+    pathTexture.repeat.set(3, 70);
+    barkTexture.repeat.set(2, 5);
     const grassMat = mat("#ffffff", 1, { map: grassTexture, bumpMap: grassTexture, bumpScale: 0.055 });
     const pathMat = mat("#ffffff", 0.96, { map: pathTexture, bumpMap: pathTexture, bumpScale: 0.035 });
     const barkMat = mat("#ffffff", 0.96, { map: barkTexture, bumpMap: barkTexture, bumpScale: 0.09 });
@@ -283,7 +288,7 @@ F interact · Esc release mouse</section>
       return mesh;
     }
 
-    const groundGeometry = new THREE.PlaneGeometry(180, 180, 120, 120);
+    const groundGeometry = new THREE.PlaneGeometry(1000, 1000, 280, 280);
     const groundPositions = groundGeometry.attributes.position;
     for (let i = 0; i < groundPositions.count; i++) {
       const x = groundPositions.getX(i);
@@ -296,14 +301,14 @@ F interact · Esc release mouse</section>
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const roadRows = 100;
+    const roadRows = 340;
     const roadColumns = 8;
     const roadVertices = [];
     const roadUvs = [];
     const roadIndices = [];
     for (let row = 0; row <= roadRows; row++) {
       const t = row / roadRows;
-      const z = 14 - t * 104;
+      const z = 14 - t * 354;
       const center = Math.sin(z * 0.038) * 1.25;
       const halfWidth = 2.15 + Math.sin(t * Math.PI) * 0.4;
       for (let column = 0; column <= roadColumns; column++) {
@@ -336,7 +341,7 @@ F interact · Esc release mouse</section>
     const trunkGeometry = new THREE.CylinderGeometry(0.13, 0.25, 1, 9, 4);
     const branchGeometry = new THREE.CylinderGeometry(0.025, 0.09, 1, 6);
     const leafGeometry = new THREE.SphereGeometry(1, 10, 8);
-    const treeCount = 72;
+    const treeCount = 420;
     const treeCollision = [];
     const trunks = new THREE.InstancedMesh(trunkGeometry, barkMat, treeCount);
     const branches = new THREE.InstancedMesh(branchGeometry, barkMat, treeCount * 6);
@@ -347,10 +352,15 @@ F interact · Esc release mouse</section>
     const leafColor = new THREE.Color();
     let leafIndex = 0;
     let branchInstanceIndex = 0;
+    const groves = [[-18, -38], [230, -210], [-265, -165], [110, 285], [-300, 290], [330, 210]];
     for (let i = 0; i < treeCount; i++) {
-      let x = (random() - 0.5) * 86;
-      let z = -random() * 102 + 14;
-      if (Math.abs(x) < 6.2) x += x < 0 ? -7 : 7;
+      const grove = groves[Math.floor(random() * groves.length)];
+      const angle = random() * Math.PI * 2;
+      const radius = 15 + Math.sqrt(random()) * 115;
+      let x = grove[0] + Math.cos(angle) * radius;
+      let z = grove[1] + Math.sin(angle) * radius;
+      const roadCenter = Math.sin(z * 0.038) * 1.25;
+      if (z >= -340 && z <= 14 && Math.abs(x - roadCenter) < 6.2) x += x < roadCenter ? -7 : 7;
       treeCollision.push({ x, z });
       const height = 5.2 + random() * 4.3;
       const baseY = terrainHeight(x, z);
@@ -432,21 +442,22 @@ F interact · Esc release mouse</section>
     grassGeometry.setAttribute("position", new THREE.Float32BufferAttribute(grassVertices, 3));
     grassGeometry.setIndex(grassIndices);
     grassGeometry.computeVertexNormals();
+    const grassBladeCount = 32000;
     const grassBlades = new THREE.InstancedMesh(
       grassGeometry,
       mat("#ffffff", 0.95, { side: THREE.DoubleSide }),
-      2400
+      grassBladeCount
     );
     const grassDummy = new THREE.Object3D();
     const grassColor = new THREE.Color();
-    for (let i = 0; i < 2400; i++) {
-      const x = (random() - 0.5) * 94;
-      const z = -76 + random() * 92;
+    for (let i = 0; i < grassBladeCount; i++) {
+      const x = (random() - 0.5) * 940;
+      const z = (random() - 0.5) * 940;
       const pathCenter = Math.sin(z * 0.038) * 1.25;
-      if (Math.abs(x - pathCenter) < 3.3) {
+      if (z >= -340 && z <= 14 && Math.abs(x - pathCenter) < 3.3) {
         grassDummy.position.set(x, -100, z);
       } else {
-        grassDummy.position.set(x, terrainHeight(x, z) + 0.15, z);
+        grassDummy.position.set(x, terrainHeight(x, z) + 0.015, z);
       }
       const size = 0.5 + random() * 1.7;
       grassDummy.scale.set(size, size, size);
@@ -462,11 +473,11 @@ F interact · Esc release mouse</section>
     scene.add(grassBlades);
 
     const rockGeometry = new THREE.IcosahedronGeometry(1, 1);
-    const rocks = new THREE.InstancedMesh(rockGeometry, stoneMat, 110);
+    const rocks = new THREE.InstancedMesh(rockGeometry, stoneMat, 560);
     const rockDummy = new THREE.Object3D();
-    for (let i = 0; i < 110; i++) {
-      const x = (random() - 0.5) * 24;
-      const z = -8 - random() * 76;
+    for (let i = 0; i < 560; i++) {
+      const x = (random() - 0.5) * 900;
+      const z = (random() - 0.5) * 900;
       const scale = 0.24 + random() * 1.05;
       rockDummy.position.set(x, terrainHeight(x, z) + scale * 0.38, z);
       rockDummy.rotation.set(random() * 3, random() * 3, random() * 3);
@@ -661,6 +672,11 @@ F interact · Esc release mouse</section>
     let attackCooldown = 0;
     let enemyCooldown = 1.2;
     let spellCooldown = 0;
+    let verticalVelocity = 0;
+    let jumpRequested = false;
+    let activeBiome = "";
+    let frontierComplete = false;
+    let objectiveRefresh = 0;
     let toastTimer;
     const keys = new Set();
     const handMeshes = new Map();
@@ -786,9 +802,51 @@ F interact · Esc release mouse</section>
     function defeatGuardian() {
       guardianDefeated = true;
       guardian.visible = false;
-      objective.textContent = "The beacon is near the ancient arch. Press F to cross.";
+      objective.textContent = "The guardian is defeated. Find the nearby beacon and press F.";
       portal.visible = true;
       showToast("The guardian fades. The portal stirs to life.");
+    }
+
+    const biomes = [
+      {
+        name: "Glimmerwood", sky: "#8b9390", grass: "#a5a58b", path: "#d3c6aa",
+        foliage: "#ffffff", moon: "#f6eed9", light: "#ffedce", turbidity: 9, rayleigh: 2.6
+      },
+      {
+        name: "Sunfall Highlands", sky: "#a8a397", grass: "#c5ae86", path: "#e1c49b",
+        foliage: "#dfd6ae", moon: "#ffe0bb", light: "#ffd0a1", turbidity: 5, rayleigh: 1.8
+      },
+      {
+        name: "Ashen Expanse", sky: "#a16d57", grass: "#bd8f6c", path: "#d1a878",
+        foliage: "#c28b6a", moon: "#ffe0bb", light: "#ffd0a1", turbidity: 5, rayleigh: 1.8
+      },
+      {
+        name: "Mistfen", sky: "#758b91", grass: "#9bb6a7", path: "#c2c9b4",
+        foliage: "#b5d0bb", moon: "#dce5ff", light: "#c1d5ff", turbidity: 7, rayleigh: 3.2
+      }
+    ];
+
+    function updateBiome() {
+      const { x, z } = playerRig.position;
+      const biome = x > 150 && z < -70
+        ? biomes[1]
+        : x < -150
+          ? biomes[2]
+          : z > 160
+            ? biomes[3]
+            : biomes[0];
+      if (biome.name === activeBiome) return;
+      activeBiome = biome.name;
+      realmLabel.textContent = biome.name;
+      scene.fog.color.set(biome.sky);
+      grassMat.color.set(biome.grass);
+      pathMat.color.set(biome.path);
+      leafInstances.material.color.set(biome.foliage);
+      grassBlades.material.color.set(biome.grass);
+      moon.material.color.set(biome.moon);
+      moonlight.color.set(biome.light);
+      sky.material.uniforms.turbidity.value = biome.turbidity;
+      sky.material.uniforms.rayleigh.value = biome.rayleigh;
     }
 
     function interact() {
@@ -798,38 +856,33 @@ F interact · Esc release mouse</section>
         return;
       }
       if (!guardianDefeated) { showToast("A ward seals the portal. Find the guardian."); return; }
-      realm++;
-      if (realm >= 3) {
-        realm = 0;
-        guardianDefeated = false;
+      if (frontierComplete) {
+        showToast("The frontier is at peace. Keep exploring.");
+        return;
       }
-      const names = ["Glimmerwood", "Ember Ruins", "Moonlit Keep"];
-      realmLabel.textContent = names[realm];
-      const looks = [
-        { sky: "#8b9390", grass: "#a5a58b", path: "#d3c6aa", moon: "#f6eed9", light: "#ffedce", turbidity: 9, rayleigh: 2.6 },
-        { sky: "#a16d57", grass: "#a58b64", path: "#d1a878", moon: "#ffe0bb", light: "#ffd0a1", turbidity: 5, rayleigh: 1.8 },
-        { sky: "#626e91", grass: "#8c96a0", path: "#c1bdc1", moon: "#dce5ff", light: "#c1d5ff", turbidity: 7, rayleigh: 3.2 }
-      ][realm];
-      scene.fog.color.set(looks.sky);
-      grassMat.color.set(looks.grass);
-      pathMat.color.set(looks.path);
-      moon.material.color.set(looks.moon);
-      moonlight.color.set(looks.light);
-      sky.material.uniforms.turbidity.value = looks.turbidity;
-      sky.material.uniforms.rayleigh.value = looks.rayleigh;
+      if (realm === 2) {
+        frontierComplete = true;
+        objective.textContent = "All three beacons shine. The open frontier is yours to explore.";
+        showToast("The twilight lifts from the frontier. Keep exploring.");
+        return;
+      }
+      realm++;
+      const expeditions = [
+        { name: "Sunfall Highlands", guardian: [230, -210], gate: [190, -165] },
+        { name: "Ashen Expanse", guardian: [-265, 290], gate: [-300, 250] }
+      ];
+      const expedition = expeditions[realm - 1];
       guardianHealth = guardianMaxHealth = 120 + realm * 45;
+      guardianDefeated = false;
       guardian.visible = true;
-      const realmOffset = realm === 1 ? 5 : 0;
-      guardian.position.set(realmOffset, terrainHeight(realmOffset, -20), -20);
+      guardian.position.set(expedition.guardian[0], terrainHeight(...expedition.guardian), expedition.guardian[1]);
       guardianGroundY = guardian.position.y;
-      portal.position.set(-realmOffset, terrainHeight(-realmOffset, -48), -48);
+      portal.position.set(expedition.gate[0], terrainHeight(...expedition.gate), expedition.gate[1]);
       portalLamp.position.set(portal.position.x, portal.position.y + 2.6, portal.position.z);
-      playerRig.position.set(0, terrainHeight(0, 7), 7);
-      playerRig.rotation.set(0, 0, 0);
       player.health = Math.min(player.maxHealth, player.health + 30);
       updateHealth();
-      objective.textContent = "Follow the beacon. Find the guardian beyond the old road.";
-      showToast(`Entered ${names[realm]} · the next guardian awaits`);
+      objective.textContent = `Journey to ${expedition.name} and seek its guardian.`;
+      showToast(`Beacon restored. A new trail leads to ${expedition.name}.`);
     }
 
     function onKeyDown(event) {
@@ -837,7 +890,8 @@ F interact · Esc release mouse</section>
       if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
       keys.add(key);
       if (event.repeat) return;
-      if (key === " " || key === "j") strike();
+      if (key === " ") jumpRequested = true;
+      if (key === "j") strike();
       if (key === "e") castSpell();
       if (key === "q") heal();
       if (key === "f") interact();
@@ -847,7 +901,10 @@ F interact · Esc release mouse</section>
     canvas.addEventListener("mousedown", (event) => {
       if (event.button === 0 && started && !renderer.xr.isPresenting) strike();
     });
-    window.addEventListener("blur", () => keys.clear());
+    window.addEventListener("blur", () => {
+      keys.clear();
+      jumpRequested = false;
+    });
 
     function createHandVisual() {
       const group = new THREE.Group();
@@ -935,8 +992,8 @@ F interact · Esc release mouse</section>
       let sideInput = 0;
       if (keys.has("w") || keys.has("arrowup")) forwardInput += 1;
       if (keys.has("s") || keys.has("arrowdown")) forwardInput -= 1;
-      if (keys.has("d")) sideInput += 1;
-      if (keys.has("a")) sideInput -= 1;
+      if (keys.has("d") || keys.has("arrowright")) sideInput += 1;
+      if (keys.has("a") || keys.has("arrowleft")) sideInput -= 1;
       const session = renderer.xr.getSession();
       if (session?.inputSources) {
         for (const source of session.inputSources) {
@@ -950,16 +1007,17 @@ F interact · Esc release mouse</section>
       }
       const inputLength = Math.hypot(forwardInput, sideInput);
       if (inputLength > 0.01) {
-        const speed = 4.1 * delta / Math.max(1, inputLength);
+        const walkSpeed = keys.has("shift") && !renderer.xr.isPresenting ? 8.2 : 4.1;
+        const speed = walkSpeed * delta / Math.max(1, inputLength);
         const nextX = THREE.MathUtils.clamp(
           playerRig.position.x + forward.x * forwardInput * speed + right.x * sideInput * speed,
-          -86,
-          86
+          -480,
+          480
         );
         const nextZ = THREE.MathUtils.clamp(
           playerRig.position.z + forward.z * forwardInput * speed + right.z * sideInput * speed,
-          -86,
-          86
+          -480,
+          480
         );
         if (!collidesWithTree(nextX, nextZ)) {
           playerRig.position.x = nextX;
@@ -968,7 +1026,21 @@ F interact · Esc release mouse</section>
           if (!collidesWithTree(nextX, playerRig.position.z)) playerRig.position.x = nextX;
           if (!collidesWithTree(playerRig.position.x, nextZ)) playerRig.position.z = nextZ;
         }
-        playerRig.position.y = terrainHeight(playerRig.position.x, playerRig.position.z);
+      }
+      const groundY = terrainHeight(playerRig.position.x, playerRig.position.z);
+      if (jumpRequested && !renderer.xr.isPresenting && playerRig.position.y <= groundY + 0.02) {
+        verticalVelocity = 7.2;
+      }
+      jumpRequested = false;
+      if (verticalVelocity !== 0) {
+        playerRig.position.y += verticalVelocity * delta;
+        verticalVelocity -= 18 * delta;
+        if (playerRig.position.y <= groundY) {
+          playerRig.position.y = groundY;
+          verticalVelocity = 0;
+        }
+      } else {
+        playerRig.position.y = groundY;
       }
     }
 
@@ -976,6 +1048,14 @@ F interact · Esc release mouse</section>
       attackCooldown = Math.max(0, attackCooldown - delta);
       spellCooldown = Math.max(0, spellCooldown - delta);
       movePlayer(delta);
+      updateBiome();
+      objectiveRefresh -= delta;
+      if (objectiveRefresh <= 0 && !guardianDefeated && !frontierComplete) {
+        objectiveRefresh = 0.65;
+        const distance = Math.round(getPlayerPosition().distanceTo(guardian.position));
+        const destination = realm === 0 ? "the beacon" : realm === 1 ? "the highlands guardian" : "the ashen guardian";
+        objective.textContent = `Explore the frontier. ${destination} is ${distance} m away.`;
+      }
       portalRing.rotation.z = Math.sin(time * 0.001) * 0.025;
       portalLight.material.opacity = 0.38 + Math.sin(time * 0.002) * 0.1;
       guardian.position.y = guardianGroundY + Math.sin(time * 0.0018) * 0.12;
@@ -995,6 +1075,7 @@ F interact · Esc release mouse</section>
             if (player.health === 0) {
               player.health = player.maxHealth;
               playerRig.position.set(0, terrainHeight(0, 7), 7);
+              verticalVelocity = 0;
               updateHealth();
               showToast("The beacon restores you. Try again.");
             }

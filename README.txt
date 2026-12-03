@@ -9,8 +9,10 @@ Play on desktop
    in the terminal.
 4. Press Ctrl+C in the terminal to stop the game server.
 
-Controls: WASD to move, mouse to look, click or Space to strike,
-E to cast, Q to heal, and F to interact.
+Desktop controls: WASD or arrow keys to move, mouse to look, Shift to sprint,
+Space to jump, click or J to strike, E to cast, Q to heal, and F to interact.
+Explore a broad open frontier with four changing biomes and no portal
+teleporting you back to the start.
 
 VR
 Use the Enter VR button in a WebXR-compatible browser and headset.

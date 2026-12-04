@@ -15,11 +15,11 @@ Controls
 - Shift: sprint; Space: jump.
 - Click or J: strike; E: interact with nearby shrines and landmarks.
 - M: open or close the full map; Escape closes it.
-- C: toggle optional webcam pose tracking.
+- C: toggle optional MediaPipe pose motion controls.
 
-The webcam mode requests camera permission only when enabled. Lean to steer
+The MediaPipe mode requests camera permission only when enabled. Lean to steer
 and raise your right hand to jump. Camera access requires HTTPS or localhost.
-Keyboard and mouse controls remain available without a webcam.
+Keyboard and mouse controls remain available without MediaPipe motion controls.
 
 Explore the procedural Mosslight Vale, follow the river, discover four wild
 shrines, then return to the old bell tower. The game loads Three.js and the

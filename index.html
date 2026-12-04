@@ -70,7 +70,7 @@
   <div id="prompt" class="hud"></div>
   <div id="help" class="hud">WASD / arrows move · mouse look · M map
 Shift sprint · Space jump · E interact
-Click / J strike · C webcam controls</div>
+Click / J strike · C MediaPipe motion</div>
   <div id="map" role="button" tabindex="0" aria-label="Open full map" aria-expanded="false" title="Open map (M)">
     <canvas id="mapCanvas" width="720" height="720" aria-hidden="true"></canvas>
     <span id="mapTitle">MOSSLIGHT VALE · FIELD MAP</span>
@@ -83,8 +83,8 @@ Click / J strike · C webcam controls</div>
       <div class="eyebrow">A living open-world fantasy</div>
       <h1>Emberwild</h1>
       <p>Beyond the cloud-cut ridges, ancient bells are waking beneath the forest. Roam a vast frontier, follow winding rivers, discover wild shrines, and bring light back to the old watchtowers.</p>
-      <p>Explore in first person with keyboard and mouse. Optional webcam pose controls let you lean to move and raise a hand to jump. Camera access is requested only when you choose to enable it.</p>
-      <div class="buttons"><button id="startButton" type="button">Enter the frontier</button><button id="cameraButton" type="button">Enable webcam controls</button></div>
+      <p>Explore in first person with keyboard and mouse. Optional MediaPipe motion controls let you lean to move and raise a hand to jump. Camera access is requested only when you choose to enable it.</p>
+      <div class="buttons"><button id="startButton" type="button">Enter the frontier</button><button id="cameraButton" type="button">Enable MediaPipe motion</button></div>
       <div id="status" role="status" aria-live="polite"></div>
     </div>
   </section>
@@ -684,6 +684,8 @@ Click / J strike · C webcam controls</div>
     let webcamEnabled = false;
     let lastVideoTime = -1;
     let poseBaseline = null;
+    let smoothedMotion = { x: 0, z: 0 };
+    let handWasUp = false;
     const video = $("#cameraVideo");
     async function toggleWebcam() {
       if (webcamEnabled) {
@@ -692,8 +694,11 @@ Click / J strike · C webcam controls</div>
         cameraStream?.getTracks().forEach((track) => track.stop());
         cameraStream = null;
         $("#cameraPanel").classList.remove("on");
-        $("#cameraButton").textContent = "Enable webcam controls";
-        say("Webcam controls disabled.");
+        $("#cameraButton").textContent = "Enable MediaPipe motion";
+        smoothedMotion = { x: 0, z: 0 };
+        input.x = input.z = 0;
+        handWasUp = false;
+        say("MediaPipe motion controls disabled.");
         return;
       }
       if (!navigator.mediaDevices?.getUserMedia) {
@@ -721,11 +726,11 @@ Click / J strike · C webcam controls</div>
         webcamEnabled = true;
         poseBaseline = null;
         $("#cameraPanel").classList.add("on");
-        $("#cameraButton").textContent = "Disable webcam controls";
+        $("#cameraButton").textContent = "Disable MediaPipe motion";
         statusText.textContent = "";
         $("#trackingState").textContent = "Lean to move · right hand up to jump";
       } catch (error) {
-        console.error("Webcam pose tracking could not start.", error);
+        console.error("MediaPipe pose tracking could not start.", error);
         cameraStream?.getTracks().forEach((track) => track.stop());
         cameraStream = null;
         statusText.textContent = "Camera tracking failed. Check permission and connection, or continue with keyboard controls.";
@@ -741,6 +746,9 @@ Click / J strike · C webcam controls</div>
       const pose = result.landmarks?.[0];
       if (!pose) {
         input.x = input.z = 0;
+        input.handUp = false;
+        handWasUp = false;
+        smoothedMotion = { x: 0, z: 0 };
         $("#trackingState").textContent = "Move into camera view";
         return;
       }
@@ -756,14 +764,19 @@ Click / J strike · C webcam controls</div>
       const torsoLean = ((leftShoulder.y + rightShoulder.y) - (leftHip.y + rightHip.y)) / 2;
       if (!poseBaseline) {
         poseBaseline = { x: shoulderCenter - hipCenter, z: torsoLean };
-        input.x = 0;
-        input.z = 0;
+        smoothedMotion = { x: 0, z: 0 };
       } else {
-        input.x = THREE.MathUtils.clamp((poseBaseline.x - (shoulderCenter - hipCenter)) * 9, -1, 1);
-        input.z = THREE.MathUtils.clamp((torsoLean - poseBaseline.z) * 10, -1, 1);
+        const targetX = THREE.MathUtils.clamp((poseBaseline.x - (shoulderCenter - hipCenter)) * 9, -1, 1);
+        const targetZ = THREE.MathUtils.clamp((torsoLean - poseBaseline.z) * 10, -1, 1);
+        smoothedMotion.x = THREE.MathUtils.lerp(smoothedMotion.x, targetX, 0.22);
+        smoothedMotion.z = THREE.MathUtils.lerp(smoothedMotion.z, targetZ, 0.22);
       }
-      input.handUp = rightWrist.y < nose.y - 0.08;
-      $("#trackingState").textContent = input.handUp ? "Gesture recognized · raise detected" : "Pose tracked · lean to move";
+      input.x = Math.abs(smoothedMotion.x) < 0.08 ? 0 : smoothedMotion.x;
+      input.z = Math.abs(smoothedMotion.z) < 0.08 ? 0 : smoothedMotion.z;
+      const handUp = rightWrist.y < nose.y - 0.08;
+      input.handUp = handUp && !handWasUp;
+      handWasUp = handUp;
+      $("#trackingState").textContent = handUp ? "MediaPipe gesture · jump" : "MediaPipe pose · lean to move";
     }
 
     const clock = new THREE.Clock();

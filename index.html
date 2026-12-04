@@ -476,11 +476,21 @@ Click / J strike · C MediaPipe motion</div>
         legs.push(leg);
       }
       scene.add(villager);
+      const role = ["Forager", "Woodworker", "Bell keeper"][villagers.length % 3];
+      const routeByRole = {
+        Forager: [[-25, 8], [-5, 22], [18, 12], [-8, -4]],
+        Woodworker: [[-12, 15], [-38, 20], [-60, 2], [-28, -8]],
+        "Bell keeper": [[-51, -48], [-42, -32], [-58, -62], [-72, -48]]
+      };
       villagers.push({
         group: villager, legs, arms, torso, head, hat,
         homeX: x, homeZ: z, phase: random() * Math.PI * 2,
         speed: 0.22 + random() * 0.12,
-        role: ["Forager", "Woodworker", "Bell keeper"][villagers.length % 3],
+        role,
+        route: routeByRole[role],
+        routeIndex: 0,
+        routeTimer: 4 + random() * 8,
+        isWalking: false,
         greetingCooldown: 0
       });
       return villager;
@@ -1149,18 +1159,48 @@ Click / J strike · C MediaPipe motion</div>
           say(`${villager.role} · ${greetings[villager.role]}`);
           villager.greetingCooldown = 12;
         }
-        const angle = villager.phase + time * 0.00009 * villager.speed;
         if (!isSleeping) {
-          villager.group.position.x = villager.homeX + Math.sin(angle) * (villager.role === "Woodworker" ? 5 : 3.2);
-          villager.group.position.z = villager.homeZ + Math.cos(angle) * (villager.role === "Bell keeper" ? 1.5 : 2);
+          villager.routeTimer -= delta;
+          if (villager.routeTimer <= 0) {
+            villager.routeIndex = (villager.routeIndex + 1) % villager.route.length;
+            villager.routeTimer = 5 + random() * 7;
+          }
+          const [targetX, targetZ] = villager.route[villager.routeIndex];
+          const dx = targetX - villager.group.position.x;
+          const dz = targetZ - villager.group.position.z;
+          const distance = Math.hypot(dx, dz);
+          if (distance > 0.35) {
+            const moveSpeed = (0.65 + villager.speed * 0.7) * delta;
+            villager.group.position.x += dx / distance * Math.min(moveSpeed, distance);
+            villager.group.position.z += dz / distance * Math.min(moveSpeed, distance);
+            villager.isWalking = true;
+            const facing = Math.atan2(dx, dz);
+            villager.group.rotation.y = THREE.MathUtils.lerp(villager.group.rotation.y, facing, 0.12);
+          } else {
+            villager.isWalking = false;
+            villager.routeTimer = Math.min(villager.routeTimer, 2);
+          }
+        } else {
+          const dx = villager.homeX - villager.group.position.x;
+          const dz = villager.homeZ - villager.group.position.z;
+          const distance = Math.hypot(dx, dz);
+          if (distance > 0.35) {
+            const moveSpeed = 0.85 * delta;
+            villager.group.position.x += dx / distance * moveSpeed;
+            villager.group.position.z += dz / distance * moveSpeed;
+            villager.isWalking = true;
+            villager.group.rotation.y = THREE.MathUtils.lerp(villager.group.rotation.y, Math.atan2(dx, dz), 0.12);
+          } else {
+            villager.isWalking = false;
+          }
         }
         villager.group.position.y = heightAt(villager.group.position.x, villager.group.position.z);
-        villager.group.rotation.y = isSleeping ? villager.group.rotation.y : THREE.MathUtils.lerp(villager.group.rotation.y, angle + Math.PI / 2, 0.06);
-        villager.group.position.y += Math.abs(Math.sin(time * 0.0024 + villager.phase)) * 0.018;
-        villager.legs[0].rotation.x = isSleeping ? 0 : Math.sin(time * 0.004 + villager.phase) * 0.34;
-        villager.legs[1].rotation.x = isSleeping ? 0 : -Math.sin(time * 0.004 + villager.phase) * 0.34;
-        villager.arms[0].rotation.x = isSleeping ? -0.6 : -Math.sin(time * 0.004 + villager.phase) * 0.22;
-        villager.arms[1].rotation.x = isSleeping ? -0.6 : Math.sin(time * 0.004 + villager.phase) * 0.22;
+        const walkingBob = villager.isWalking ? Math.abs(Math.sin(time * 0.012 + villager.phase)) * 0.06 : Math.sin(time * 0.0024 + villager.phase) * 0.018;
+        villager.group.position.y += walkingBob;
+        villager.legs[0].rotation.x = isSleeping ? 0 : villager.isWalking ? Math.sin(time * 0.012 + villager.phase) * 0.55 : Math.sin(time * 0.002 + villager.phase) * 0.05;
+        villager.legs[1].rotation.x = isSleeping ? 0 : villager.isWalking ? -Math.sin(time * 0.012 + villager.phase) * 0.55 : -Math.sin(time * 0.002 + villager.phase) * 0.05;
+        villager.arms[0].rotation.x = isSleeping ? -0.6 : villager.isWalking ? -Math.sin(time * 0.012 + villager.phase) * 0.38 : -Math.sin(time * 0.0015 + villager.phase) * 0.08;
+        villager.arms[1].rotation.x = isSleeping ? -0.6 : villager.isWalking ? Math.sin(time * 0.012 + villager.phase) * 0.38 : Math.sin(time * 0.0015 + villager.phase) * 0.08;
         villager.torso.scale.y = isSleeping ? 0.9 : 1 + Math.sin(time * 0.0018 + villager.phase) * 0.012;
         villager.head.rotation.y = playerDistance < 10 ? Math.sin(time * 0.001 + villager.phase) * 0.25 : Math.sin(time * 0.0007 + villager.phase) * 0.12;
         villager.hat.position.y = 2.28 + (isSleeping ? -0.16 : 0);

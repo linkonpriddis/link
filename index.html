@@ -24,8 +24,13 @@
     #prompt { left: 50%; bottom: 82px; transform: translateX(-50%); color: var(--gold); font: 11px system-ui, sans-serif; letter-spacing: .1em; }
     #toast { position: fixed; z-index: 5; top: 19%; left: 50%; max-width: 90vw; transform: translate(-50%,-6px); padding: 10px 16px; border: 1px solid #efcf9180; background: #111915eF; opacity: 0; transition: .2s; pointer-events: none; text-align: center; }
     #toast.on { opacity: 1; transform: translate(-50%,0); }
-    #map { position: fixed; z-index: 2; right: 24px; bottom: 90px; width: 130px; height: 130px; border: 1px solid #efcf9177; border-radius: 50%; background: #111915b8; }
-    #map canvas { width: 100%; height: 100%; }
+    #map { position: fixed; z-index: 2; right: 24px; bottom: 90px; width: 130px; height: 130px; overflow: hidden; border: 1px solid #efcf9177; border-radius: 50%; background: #111915b8; cursor: pointer; }
+    #map canvas { display: block; width: 100%; height: 100%; }
+    #map:focus-visible { outline: 2px solid #9dc9b3; outline-offset: 3px; }
+    #mapTitle, #mapLegend { display: none; }
+    #map.expanded { z-index: 6; top: 50%; right: auto; bottom: auto; left: 50%; width: min(88vmin, 760px); height: min(88vmin, 760px); transform: translate(-50%, -50%); border-radius: 6px; background: #111915f2; box-shadow: 0 16px 70px #000b; }
+    #map.expanded #mapTitle { position: absolute; z-index: 1; top: 10px; left: 50%; display: block; transform: translateX(-50%); color: #f1e4c4; font: 11px system-ui, sans-serif; letter-spacing: .16em; text-shadow: 0 2px 6px #000; white-space: nowrap; }
+    #map.expanded #mapLegend { position: absolute; z-index: 1; right: 12px; bottom: 10px; left: 12px; display: block; padding: 8px; background: #111915d9; color: #e8e4d8; font: 10px/1.6 system-ui, sans-serif; text-align: center; text-shadow: 0 1px 4px #000; }
     #cameraPanel { position: fixed; z-index: 3; right: 22px; top: 75px; width: 170px; padding: 7px; border: 1px solid #efcf9166; background: #0c130fbb; display: none; }
     #cameraPanel.on { display: block; }
     #cameraVideo { width: 100%; transform: scaleX(-1); display: block; border-radius: 2px; }
@@ -63,10 +68,14 @@
     <div class="meter"><div id="staminaFill"></div></div>
   </div>
   <div id="prompt" class="hud"></div>
-  <div id="help" class="hud">WASD / arrows move · mouse look
+  <div id="help" class="hud">WASD / arrows move · mouse look · M map
 Shift sprint · Space jump · E interact
 Click / J strike · C webcam controls</div>
-  <div id="map"><canvas id="mapCanvas" width="130" height="130"></canvas></div>
+  <div id="map" role="button" tabindex="0" aria-label="Open full map" aria-expanded="false" title="Open map (M)">
+    <canvas id="mapCanvas" width="720" height="720" aria-hidden="true"></canvas>
+    <span id="mapTitle">MOSSLIGHT VALE · FIELD MAP</span>
+    <span id="mapLegend">◆ Bellwatch Tower &nbsp; ● Wild Shrine &nbsp; ▲ You &nbsp; · Forest &nbsp; ≋ River<br>Press M or Escape to close</span>
+  </div>
   <div id="cameraPanel"><video id="cameraVideo" autoplay playsinline muted></video><span id="trackingState">Pose tracking ready</span></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <section id="intro" class="screen">
@@ -389,28 +398,136 @@ Click / J strike · C webcam controls</div>
       const place = names.find((entry) => Math.hypot(player.position.x - entry.x, player.position.z - entry.z) < entry.r);
       $("#placeName").textContent = place?.name ?? "The Far Wilds";
     }
+    let mapBackground = null;
     function drawMap() {
-      const context = $("#mapCanvas").getContext("2d");
-      context.clearRect(0, 0, 130, 130);
-      context.fillStyle = "#18241f";
-      context.fillRect(0, 0, 130, 130);
-      context.strokeStyle = "#579094";
-      context.lineWidth = 6;
-      context.beginPath();
-      for (let i = 0; i < riverPoints.length; i += 4) {
-        const p = riverPoints[i];
-        const x = 65 + p.x * 0.11;
-        const y = 65 + p.z * 0.11;
-        if (i === 0) context.moveTo(x, y); else context.lineTo(x, y);
+      const mapCanvas = $("#mapCanvas");
+      const context = mapCanvas.getContext("2d");
+      const size = mapCanvas.width;
+      const halfWorld = worldSize / 2;
+      const mapX = (x) => (x + halfWorld) / worldSize * size;
+      const mapY = (z) => (z + halfWorld) / worldSize * size;
+      if (!mapBackground) {
+        mapBackground = document.createElement("canvas");
+        mapBackground.width = mapBackground.height = size;
+        const map = mapBackground.getContext("2d");
+        const cellSize = 12;
+        for (let y = 0; y < size; y += cellSize) {
+          const worldZ = y / size * worldSize - halfWorld;
+          for (let x = 0; x < size; x += cellSize) {
+            const worldX = x / size * worldSize - halfWorld;
+            const elevation = THREE.MathUtils.clamp((heightAt(worldX, worldZ) + 12) / 55, 0, 1);
+            const shade = Math.round(47 + elevation * 38);
+            map.fillStyle = elevation > 0.68
+              ? `rgb(${shade + 22}, ${shade + 16}, ${shade + 5})`
+              : `rgb(${shade - 15}, ${shade}, ${shade - 14})`;
+            map.fillRect(x, y, cellSize, cellSize);
+          }
+        }
+        map.fillStyle = "#294436aa";
+        for (const tree of treePositions) {
+          map.beginPath();
+          map.arc(mapX(tree.x), mapY(tree.z), 2, 0, Math.PI * 2);
+          map.fill();
+        }
+        map.strokeStyle = "#548c91";
+        map.lineWidth = 8;
+        map.lineJoin = "round";
+        map.beginPath();
+        riverPoints.forEach((point, index) => {
+          if (index === 0) map.moveTo(mapX(point.x), mapY(point.z));
+          else map.lineTo(mapX(point.x), mapY(point.z));
+        });
+        map.stroke();
+        map.strokeStyle = "#efcf9145";
+        map.lineWidth = 1;
+        for (let coordinate = 0; coordinate <= size; coordinate += size / 8) {
+          map.beginPath(); map.moveTo(coordinate, 0); map.lineTo(coordinate, size); map.stroke();
+          map.beginPath(); map.moveTo(0, coordinate); map.lineTo(size, coordinate); map.stroke();
+        }
+        map.strokeStyle = "#efcf91aa";
+        map.lineWidth = 2;
+        map.strokeRect(1, 1, size - 2, size - 2);
+        const regions = [
+          { name: "MOSSLIGHT VALE", x: 0, z: 135 },
+          { name: "BELLWATCH RISE", x: -145, z: -64 },
+          { name: "GLASSWATER", x: 82, z: -216 },
+          { name: "ASHEN CROWN", x: -275, z: 156 }
+        ];
+        map.font = "14px Georgia";
+        map.textAlign = "center";
+        for (const region of regions) {
+          map.lineWidth = 3;
+          map.strokeStyle = "#101714cc";
+          map.strokeText(region.name, mapX(region.x), mapY(region.z));
+          map.fillStyle = "#f0eadcdd";
+          map.fillText(region.name, mapX(region.x), mapY(region.z));
+        }
+        map.fillStyle = "#f0eadc";
+        map.font = "bold 16px system-ui";
+        map.textAlign = "left";
+        map.fillText("N", 16, 29);
+        map.beginPath();
+        map.moveTo(23, 36); map.lineTo(17, 49); map.lineTo(29, 49); map.closePath();
+        map.fill();
       }
-      context.stroke();
+      context.clearRect(0, 0, size, size);
+      context.drawImage(mapBackground, 0, 0);
       for (const shrine of shrines) {
+        const x = mapX(shrine.x);
+        const y = mapY(shrine.z);
+        context.beginPath();
+        context.arc(x, y, 8, 0, Math.PI * 2);
         context.fillStyle = shrine.activated ? "#efcf91" : "#91d1bd";
-        context.fillRect(65 + shrine.x * 0.11 - 2, 65 + shrine.z * 0.11 - 2, 4, 4);
+        context.fill();
+        context.strokeStyle = "#111915";
+        context.lineWidth = 2;
+        context.stroke();
       }
+      const towerX = mapX(tower.position.x);
+      const towerY = mapY(tower.position.z);
+      context.fillStyle = "#efcf91";
+      context.strokeStyle = "#111915";
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(towerX, towerY - 9);
+      context.lineTo(towerX + 9, towerY);
+      context.lineTo(towerX, towerY + 9);
+      context.lineTo(towerX - 9, towerY);
+      context.closePath();
+      context.fill();
+      context.stroke();
       context.fillStyle = "#f4e3ba";
-      context.beginPath(); context.arc(65 + player.position.x * 0.11, 65 + player.position.z * 0.11, 3, 0, Math.PI * 2); context.fill();
+      context.save();
+      context.translate(mapX(player.position.x), mapY(player.position.z));
+      context.rotate(Math.atan2(-Math.sin(cameraYaw), Math.cos(cameraYaw)));
+      context.beginPath();
+      context.moveTo(0, -11);
+      context.lineTo(7, 8);
+      context.lineTo(0, 5);
+      context.lineTo(-7, 8);
+      context.closePath();
+      context.fill();
+      context.strokeStyle = "#111915";
+      context.lineWidth = 2;
+      context.stroke();
+      context.restore();
     }
+    function toggleMap(expanded = !$("#map").classList.contains("expanded")) {
+      if (!started) return;
+      const map = $("#map");
+      map.classList.toggle("expanded", expanded);
+      map.setAttribute("aria-expanded", String(expanded));
+      map.setAttribute("aria-label", expanded ? "Close full map" : "Open full map");
+      map.title = expanded ? "Close map (M or Escape)" : "Open map (M)";
+      if (expanded) document.exitPointerLock?.();
+    }
+    $("#map").addEventListener("click", () => toggleMap());
+    $("#map").addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggleMap();
+    });
 
     function attack() {
       if (!started || attackCooldown > 0) return;
@@ -541,6 +658,16 @@ Click / J strike · C webcam controls</div>
     }, { passive: true });
     window.addEventListener("keydown", (event) => {
       const key = event.key.toLowerCase();
+      if (key === "m" && started) {
+        event.preventDefault();
+        if (!event.repeat) toggleMap();
+        return;
+      }
+      if (key === "escape" && $("#map").classList.contains("expanded")) {
+        event.preventDefault();
+        toggleMap(false);
+        return;
+      }
       if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
       keys.add(key);
       if (event.repeat) return;

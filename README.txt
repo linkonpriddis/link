@@ -14,6 +14,7 @@ Controls
 - Move the mouse: look around in first person.
 - Shift: sprint; Space: jump.
 - Click or J: strike; E: interact with nearby shrines and landmarks.
+- M: open or close the full map; Escape closes it.
 - C: toggle optional webcam pose tracking.
 
 The webcam mode requests camera permission only when enabled. Lean to steer

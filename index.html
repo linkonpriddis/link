@@ -63,7 +63,7 @@
     <div class="meter"><div id="staminaFill"></div></div>
   </div>
   <div id="prompt" class="hud"></div>
-  <div id="help" class="hud">WASD / arrows move · mouse drag look
+  <div id="help" class="hud">WASD / arrows move · move mouse look
 Shift sprint · Space jump · E interact
 Click / J strike · C webcam controls</div>
   <div id="map"><canvas id="mapCanvas" width="130" height="130"></canvas></div>
@@ -524,9 +524,16 @@ Click / J strike · C webcam controls</div>
       canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener("pointermove", (event) => {
-      if (!dragLook) return;
-      cameraYaw -= (event.clientX - lastPointerX) * 0.006;
-      cameraPitch = THREE.MathUtils.clamp(cameraPitch + (event.clientY - lastPointerY) * 0.004, -0.08, 0.72);
+      if (!started) return;
+      const movementX = event.movementX || (event.clientX - lastPointerX);
+      const movementY = event.movementY || (event.clientY - lastPointerY);
+      if (dragLook) {
+        cameraYaw -= movementX * 0.006;
+        cameraPitch = THREE.MathUtils.clamp(cameraPitch + movementY * 0.004, -0.08, 0.72);
+      } else {
+        cameraYaw -= movementX * 0.003;
+        cameraPitch = THREE.MathUtils.clamp(cameraPitch + movementY * 0.003, -0.08, 0.72);
+      }
       lastPointerX = event.clientX;
       lastPointerY = event.clientY;
     });

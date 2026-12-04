@@ -89,6 +89,16 @@ Click / J strike · C webcam controls</div>
     const startButton = $("#startButton");
     const statusText = $("#status");
     const toast = $("#toast");
+
+    // Attach the title-screen handler before world initialization can run. This
+    // keeps the Enter button usable if WebGL or another startup dependency fails.
+    startButton.addEventListener("click", () => {
+      started = true;
+      intro.classList.add("hidden");
+      statusText.textContent = "";
+      canvas.focus?.();
+    });
+
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
     renderer.setSize(innerWidth, innerHeight);
@@ -433,9 +443,9 @@ Click / J strike · C webcam controls</div>
         if (nearest.shrine.activated) { say("This wild shrine is already awake."); return; }
         nearest.shrine.activated = true;
         activatedCount++;
-        player.health = Math.min(100, player.health + 20);
-        $("#healthText").textContent = player.health;
-        $("#healthFill").style.width = `${player.health}%`;
+        health = Math.min(100, health + 20);
+        $("#healthText").textContent = health;
+        $("#healthFill").style.width = `${health}%`;
         $("#objective").innerHTML = `<small>Echoes of the Wild · ${activatedCount}/4</small>Awaken the remaining wild shrines.`;
         say(`Wild shrine awakened · ${activatedCount} of 4`);
         return;
@@ -482,8 +492,8 @@ Click / J strike · C webcam controls</div>
       }
       for (const tree of treePositions) {
         if (Math.hypot(player.position.x - tree.x, player.position.z - tree.z) < tree.radius + 0.75) {
-          player.position.x -= direction.x * speedFallback(delta);
-          player.position.z -= direction.z * speedFallback(delta);
+          player.position.x -= direction.x * 5.2 * delta;
+          player.position.z -= direction.z * 5.2 * delta;
           break;
         }
       }
@@ -502,12 +512,6 @@ Click / J strike · C webcam controls</div>
       $("#prompt").textContent = shrines.some((shrine) => !shrine.activated && Math.hypot(player.position.x - shrine.x, player.position.z - shrine.z) < 5)
         ? "E · AWAKEN SHRINE" : Math.hypot(player.position.x - tower.position.x, player.position.z - tower.position.z) < 8 ? "E · RING THE BELL" : "";
     }
-    startButton.addEventListener("click", () => {
-      started = true;
-      intro.classList.add("hidden");
-      statusText.textContent = "";
-      canvas.focus?.();
-    });
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button === 0 && started && !dragLook) attack();
     });

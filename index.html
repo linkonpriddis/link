@@ -387,16 +387,19 @@ Click / J strike · C MediaPipe motion</div>
       head.position.set(1.02, 2.03, 0);
       head.scale.set(1.35, 0.75, 0.72);
       deer.add(head);
+      const ears = [];
       for (const side of [-1, 1]) {
         const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 5), fur);
         ear.position.set(1.02, 2.38, side * 0.18);
         ear.rotation.x = side * 0.2;
         deer.add(ear);
+        ears.push(ear);
       }
       const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 7), mat("#d8c6a2"));
       tail.position.set(-0.72, 1.55, 0);
       tail.rotation.z = Math.PI / 2.5;
       deer.add(tail);
+      const legs = [];
       for (const side of [-1, 1]) {
         const legPivot = new THREE.Group();
         legPivot.position.set(side * 0.18, 0.95, 0);
@@ -404,11 +407,17 @@ Click / J strike · C MediaPipe motion</div>
           const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.62, 3, 6), darkFur);
           leg.position.set(offset, -0.38, side * 0.28);
           legPivot.add(leg);
+          legs.push(leg);
         }
         deer.add(legPivot);
       }
       scene.add(deer);
-      animals.push({ group: deer, legs: deer.children.filter((child) => child.type === "Group"), homeX: x, homeZ: z, radius: 14 + random() * 18, phase: random() * Math.PI * 2, speed: 0.18 + random() * 0.12 });
+      animals.push({
+        group: deer, legs, legPivots: deer.children.filter((child) => child.type === "Group"),
+        neck, head, ears, tail, homeX: x, homeZ: z,
+        radius: 14 + random() * 18, phase: random() * Math.PI * 2,
+        speed: 0.18 + random() * 0.12, behaviorTime: random() * 20
+      });
       return deer;
     }
     makeDeer(32, 18);
@@ -423,15 +432,17 @@ Click / J strike · C MediaPipe motion</div>
       const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.42, 4, 7), wingMat);
       body.rotation.z = Math.PI / 2;
       bird.add(body);
+      const wings = [];
       for (const side of [-1, 1]) {
         const wing = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.75, 3), wingMat);
         wing.position.set(0, 0, side * 0.33);
         wing.rotation.x = side * Math.PI / 2;
         bird.add(wing);
+        wings.push(wing);
       }
       bird.position.set((random() - 0.5) * 300, 18 + random() * 30, (random() - 0.5) * 300);
       scene.add(bird);
-      birds.push({ bird, speed: 1.4 + random() * 1.1, phase: random() * Math.PI * 2 });
+      birds.push({ bird, wings, speed: 1.4 + random() * 1.1, phase: random() * Math.PI * 2, home: bird.position.clone(), flockOffset: random() * 12 });
     }
 
     const villagers = [];
@@ -465,7 +476,13 @@ Click / J strike · C MediaPipe motion</div>
         legs.push(leg);
       }
       scene.add(villager);
-      villagers.push({ group: villager, legs, arms, torso, homeX: x, homeZ: z, phase: random() * Math.PI * 2, speed: 0.22 + random() * 0.12 });
+      villagers.push({
+        group: villager, legs, arms, torso, head, hat,
+        homeX: x, homeZ: z, phase: random() * Math.PI * 2,
+        speed: 0.22 + random() * 0.12,
+        role: ["Forager", "Woodworker", "Bell keeper"][villagers.length % 3],
+        greetingCooldown: 0
+      });
       return villager;
     }
     makeVillager(-25, 8, "#927c56");
@@ -1087,36 +1104,83 @@ Click / J strike · C MediaPipe motion</div>
       riverMaterial.color.set(weather === "rain" ? "#47777e" : "#548c91");
 
       for (const animal of animals) {
+        const playerDistance = Math.hypot(animal.group.position.x - player.position.x, animal.group.position.z - player.position.z);
+        const alert = playerDistance < 12;
+        const grazing = !alert && (Math.sin(time * 0.00018 + animal.phase) > -0.25);
         const angle = animal.phase + time * 0.00018 * animal.speed;
-        animal.group.position.x = animal.homeX + Math.sin(angle) * animal.radius;
-        animal.group.position.z = animal.homeZ + Math.cos(angle) * animal.radius * 0.55;
+        if (grazing) {
+          animal.group.position.x = animal.homeX + Math.sin(angle) * animal.radius;
+          animal.group.position.z = animal.homeZ + Math.cos(angle) * animal.radius * 0.55;
+        } else {
+          const fleeX = animal.group.position.x - player.position.x;
+          const fleeZ = animal.group.position.z - player.position.z;
+          const fleeAngle = Math.atan2(fleeZ, fleeX);
+          animal.group.position.x += Math.cos(fleeAngle) * delta * 3.8;
+          animal.group.position.z += Math.sin(fleeAngle) * delta * 3.8;
+        }
         animal.group.position.y = heightAt(animal.group.position.x, animal.group.position.z);
-        animal.group.rotation.y = angle + Math.PI / 2;
-        animal.group.position.y += Math.abs(Math.sin(time * 0.003)) * 0.025;
+        const moveAngle = alert
+          ? Math.atan2(player.position.z - animal.group.position.z, player.position.x - animal.group.position.x) + Math.PI
+          : angle + Math.PI / 2;
+        animal.group.rotation.y = THREE.MathUtils.lerp(animal.group.rotation.y, moveAngle, 0.08);
+        const strideSpeed = alert ? 0.0075 : grazing ? 0.0028 : 0.005;
+        animal.group.position.y += grazing ? Math.abs(Math.sin(time * 0.0022 + animal.phase)) * 0.018 : 0;
+        animal.head.rotation.x = grazing ? 0.32 + Math.sin(time * 0.0015 + animal.phase) * 0.08 : THREE.MathUtils.lerp(animal.head.rotation.x, 0, 0.08);
+        animal.neck.rotation.z = -0.42 - (grazing ? 0.22 : 0);
+        animal.ears[0].rotation.x = 0.2 + Math.sin(time * 0.004 + animal.phase) * 0.12;
+        animal.ears[1].rotation.x = -0.2 - Math.sin(time * 0.004 + animal.phase) * 0.12;
+        animal.tail.rotation.z = Math.PI / 2.5 + Math.sin(time * 0.006 + animal.phase) * (alert ? 0.38 : 0.12);
         animal.legs.forEach((leg, index) => {
-          leg.rotation.x = Math.sin(time * 0.0038 + index * Math.PI) * 0.32;
+          leg.rotation.x = Math.sin(time * strideSpeed * 1000 + index * Math.PI) * (grazing ? 0.08 : 0.42);
         });
       }
       for (const villager of villagers) {
+        villager.greetingCooldown = Math.max(0, villager.greetingCooldown - delta);
+        const daylightHours = worldClock * 24;
+        const isSleeping = daylightHours < 5 || daylightHours >= 21;
+        const socialRange = 5;
+        const playerDistance = Math.hypot(villager.group.position.x - player.position.x, villager.group.position.z - player.position.z);
+        if (playerDistance < socialRange && villager.greetingCooldown <= 0) {
+          const greetings = {
+            Forager: "The berry hedges are sweetest at dawn.",
+            Woodworker: "The old trees creak at night, but they hold.",
+            "Bell keeper": "When all four shrines sing, ring the bell."
+          };
+          say(`${villager.role} · ${greetings[villager.role]}`);
+          villager.greetingCooldown = 12;
+        }
         const angle = villager.phase + time * 0.00009 * villager.speed;
-        villager.group.position.x = villager.homeX + Math.sin(angle) * 3.2;
-        villager.group.position.z = villager.homeZ + Math.cos(angle) * 2;
+        if (!isSleeping) {
+          villager.group.position.x = villager.homeX + Math.sin(angle) * (villager.role === "Woodworker" ? 5 : 3.2);
+          villager.group.position.z = villager.homeZ + Math.cos(angle) * (villager.role === "Bell keeper" ? 1.5 : 2);
+        }
         villager.group.position.y = heightAt(villager.group.position.x, villager.group.position.z);
-        villager.group.rotation.y = angle + Math.PI / 2;
+        villager.group.rotation.y = isSleeping ? villager.group.rotation.y : THREE.MathUtils.lerp(villager.group.rotation.y, angle + Math.PI / 2, 0.06);
         villager.group.position.y += Math.abs(Math.sin(time * 0.0024 + villager.phase)) * 0.018;
-        villager.legs[0].rotation.x = Math.sin(time * 0.004 + villager.phase) * 0.34;
-        villager.legs[1].rotation.x = -Math.sin(time * 0.004 + villager.phase) * 0.34;
-        villager.arms[0].rotation.x = -Math.sin(time * 0.004 + villager.phase) * 0.22;
-        villager.arms[1].rotation.x = Math.sin(time * 0.004 + villager.phase) * 0.22;
-        villager.torso.scale.y = 1 + Math.sin(time * 0.0018 + villager.phase) * 0.012;
+        villager.legs[0].rotation.x = isSleeping ? 0 : Math.sin(time * 0.004 + villager.phase) * 0.34;
+        villager.legs[1].rotation.x = isSleeping ? 0 : -Math.sin(time * 0.004 + villager.phase) * 0.34;
+        villager.arms[0].rotation.x = isSleeping ? -0.6 : -Math.sin(time * 0.004 + villager.phase) * 0.22;
+        villager.arms[1].rotation.x = isSleeping ? -0.6 : Math.sin(time * 0.004 + villager.phase) * 0.22;
+        villager.torso.scale.y = isSleeping ? 0.9 : 1 + Math.sin(time * 0.0018 + villager.phase) * 0.012;
+        villager.head.rotation.y = playerDistance < 10 ? Math.sin(time * 0.001 + villager.phase) * 0.25 : Math.sin(time * 0.0007 + villager.phase) * 0.12;
+        villager.hat.position.y = 2.28 + (isSleeping ? -0.16 : 0);
       }
       for (const bird of birds) {
-        bird.bird.position.x += Math.cos(time * 0.00012 + bird.phase) * bird.speed * delta;
-        bird.bird.position.z += Math.sin(time * 0.00012 + bird.phase) * bird.speed * delta;
-        bird.bird.position.y += Math.sin(time * 0.002 + bird.phase) * delta * 0.8;
-        bird.bird.rotation.y = Math.atan2(Math.cos(time * 0.00012 + bird.phase), Math.sin(time * 0.00012 + bird.phase));
-        if (bird.bird.position.x > 250) bird.bird.position.x = -250;
-        if (bird.bird.position.z > 250) bird.bird.position.z = -250;
+        const flockPhase = time * 0.00009 + bird.phase;
+        const flockCenterX = Math.cos(flockPhase) * 110;
+        const flockCenterZ = Math.sin(flockPhase * 0.73) * 90;
+        const targetX = flockCenterX + Math.cos(bird.phase) * bird.flockOffset;
+        const targetZ = flockCenterZ + Math.sin(bird.phase) * bird.flockOffset;
+        bird.bird.position.x = THREE.MathUtils.lerp(bird.bird.position.x, targetX, delta * bird.speed * 0.22);
+        bird.bird.position.z = THREE.MathUtils.lerp(bird.bird.position.z, targetZ, delta * bird.speed * 0.22);
+        bird.bird.position.y += (18 + Math.sin(time * 0.0008 + bird.phase) * 12 - bird.bird.position.y) * delta * 0.22;
+        bird.bird.rotation.y = THREE.MathUtils.lerp(
+          bird.bird.rotation.y,
+          Math.atan2(targetZ - bird.bird.position.z, targetX - bird.bird.position.x),
+          delta * 2
+        );
+        bird.wings[0].rotation.x = Math.PI / 2 + Math.sin(time * 0.012 + bird.phase) * 0.85;
+        bird.wings[1].rotation.x = -Math.PI / 2 - Math.sin(time * 0.012 + bird.phase) * 0.85;
       }
       for (const shrine of shrines) {
         shrine.ring.rotation.z += delta * 0.5;

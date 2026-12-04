@@ -585,6 +585,11 @@ Click / J strike · C webcam controls</div>
       if (length > 1) { x /= length; z /= length; }
       return forward.multiplyScalar(z).add(right.multiplyScalar(x));
     }
+    function blockedAt(x, z) {
+      return treePositions.some((tree) =>
+        Math.hypot(x - tree.x, z - tree.z) < tree.radius + 0.75
+      );
+    }
     function updatePlayer(delta, time) {
       if (!started) return;
       const direction = movementVector();
@@ -594,8 +599,10 @@ Click / J strike · C webcam controls</div>
       $("#staminaFill").style.width = `${stamina}%`;
       if (moving) {
         const speed = sprinting ? 10 : 5.2;
-        player.position.x += direction.x * speed * delta;
-        player.position.z += direction.z * speed * delta;
+        const moveX = direction.x * speed * delta;
+        const moveZ = direction.z * speed * delta;
+        if (!blockedAt(player.position.x + moveX, player.position.z)) player.position.x += moveX;
+        if (!blockedAt(player.position.x, player.position.z + moveZ)) player.position.z += moveZ;
         player.rotation.y = Math.atan2(direction.x, direction.z);
         body.position.y = Math.abs(Math.sin(time * (sprinting ? 0.014 : 0.01))) * 0.09;
         body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, -direction.x * 0.1, 0.12);
@@ -604,13 +611,6 @@ Click / J strike · C webcam controls</div>
       } else {
         body.position.y = Math.sin(time * 0.002) * 0.025;
         body.rotation.z *= 0.9;
-      }
-      for (const tree of treePositions) {
-        if (Math.hypot(player.position.x - tree.x, player.position.z - tree.z) < tree.radius + 0.75) {
-          player.position.x -= direction.x * 5.2 * delta;
-          player.position.z -= direction.z * 5.2 * delta;
-          break;
-        }
       }
       const ground = heightAt(player.position.x, player.position.z);
       player.position.y += jumpVelocity * delta;

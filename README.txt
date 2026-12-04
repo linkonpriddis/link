@@ -1,6 +1,8 @@
 EMBERWILD
 
 Play online: https://linkonpriddis.github.io/link/
+Requested custom domain: https://firstpersonrpg.com (not yet configured for
+GitHub Pages).
 
 Play on desktop
 1. Open a terminal in the game folder.
@@ -13,18 +15,25 @@ Controls
 - WASD or arrow keys: move.
 - Move the mouse: look around in first person.
 - Shift: sprint; Space: jump.
-- Click or J: strike; E: interact with nearby shrines and landmarks.
+- Q: dodge an incoming strike.
+- Click or J: strike; E: interact with shrines, landmarks, villagers, and rubies.
 - M: open or close the full map; Escape closes it.
+- L: open the quest journal; select a quest to track its waypoint.
+- I: view rubies and buy upgrades; Escape: pause and open Settings from the menu.
 - C: toggle optional MediaPipe pose motion controls.
 
 The MediaPipe mode requests camera permission only when enabled. Lean to steer
 and raise your right hand to jump. Camera access requires HTTPS or localhost.
 Keyboard and mouse controls remain available without MediaPipe motion controls.
 
-Explore the procedural Mosslight Vale, follow the river, discover four wild
-shrines, then return to the old bell tower. The game loads Three.js and the
-optional MediaPipe pose tracker from public CDNs, so internet access is
-required.
+Explore the procedural Mosslight Vale, follow the river, and awaken four wild
+shrines. Their song opens the Hollow Vault beneath Bellwatch Tower, where the
+Hollow Warden guards the final bell. Read its attack cues, dodge with Q, defeat
+it, and return to ring the bell. Speak with villagers using E to take side
+quests, find their marked objectives, and return for rewards. The frontier
+also hides rubies for equipment upgrades and has hostile wild raiders to fight.
+The game loads Three.js and the optional MediaPipe pose tracker from public
+CDNs, so internet access is required.
 
 The world also includes grazing deer, circling birds, villagers with daily
 routines and conversations, villagers that patrol role-specific routes,
@@ -38,4 +47,6 @@ to the east.
 
 Publishing
 The GitHub Pages workflow deploys the game when changes are pushed to main.
-The public game URL is https://linkonpriddis.github.io/link/.
+The live GitHub Pages URL is https://linkonpriddis.github.io/link/. The
+requested custom domain, https://firstpersonrpg.com, is not configured for
+GitHub Pages yet.

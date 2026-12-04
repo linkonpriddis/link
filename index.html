@@ -16,6 +16,8 @@
     #place strong { display: block; margin-top: 3px; color: var(--gold); font: 24px Georgia, serif; letter-spacing: .03em; text-transform: none; }
     #objective { top: 24px; left: 50%; width: min(390px, 42vw); transform: translateX(-50%); text-align: center; color: #e8e4d8; font-size: 14px; }
     #objective small { display: block; margin-bottom: 5px; color: var(--gold); font: 10px system-ui, sans-serif; letter-spacing: .17em; text-transform: uppercase; }
+    #waypoint { top: 88px; left: 50%; transform: translateX(-50%); color: #f1e4c4; font: 10px system-ui, sans-serif; letter-spacing: .1em; text-align: center; }
+    #waypoint strong { color: var(--gold); }
     #worldState { top: 24px; right: 28px; text-align: right; color: #dbe4d7; font: 10px system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; }
     #worldState strong { display: block; margin-top: 4px; color: var(--gold); font-size: 13px; letter-spacing: .05em; }
     #vitals { left: 28px; bottom: 28px; width: 230px; font: 10px system-ui, sans-serif; letter-spacing: .08em; }
@@ -52,9 +54,32 @@
     #pauseScreen .card { max-width: 520px; }
     #pauseScreen h1 { margin: 10px 0 18px; font-size: clamp(42px, 7vw, 68px); }
     #saveStatus { min-height: 18px; margin-top: 12px; color: #cfdfc8; font: 11px system-ui, sans-serif; }
+    #journalScreen { z-index: 7; background: #09110de8; backdrop-filter: blur(5px); }
+    #journalScreen .card { width: min(760px, 100%); max-height: 90vh; overflow-y: auto; margin: auto; padding: 18px clamp(4px, 5vw, 48px); }
+    #journalScreen h1 { font-size: clamp(40px, 7vw, 62px); }
+    .quest-entry { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-top: 1px solid #efcf9140; }
+    .quest-entry h2 { margin: 0 0 5px; color: #f1e4c4; font: 18px Georgia, serif; }
+    .quest-entry p { margin: 0; color: #f0eadcbb; font: 12px/1.5 system-ui, sans-serif; }
+    .quest-entry small { display: block; margin-top: 6px; color: #9dc9b3; font: 10px system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+    .quest-entry button { padding: 9px 12px; white-space: nowrap; }
+    #inventoryScreen, #settingsScreen { background: #09110de8; backdrop-filter: blur(5px); }
+    #inventoryScreen { z-index: 7; }
+    #settingsScreen { z-index: 9; }
+    #inventoryScreen .card, #settingsScreen .card { width: min(700px, 100%); max-height: 90vh; overflow-y: auto; margin: auto; padding: 18px clamp(4px, 5vw, 48px); }
+    #inventoryScreen h1, #settingsScreen h1 { font-size: clamp(40px, 7vw, 62px); }
+    .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 18px; padding: 16px 0; border-top: 1px solid #efcf9140; color: #f0eadc; font: 13px system-ui, sans-serif; }
+    .setting-row input[type="range"] { width: min(260px, 48vw); accent-color: #9dc9b3; }
+    .setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #9dc9b3; }
+    #inventoryCount { color: var(--gold); }
+    #bossHud { display: none; bottom: 26px; left: 50%; width: min(340px, 42vw); transform: translateX(-50%); color: #f0c4a0; font: 10px system-ui, sans-serif; letter-spacing: .15em; text-align: center; }
+    #bossHud.on { display: block; }
+    #bossHud .meter { height: 12px; margin-top: 8px; }
+    #bossHealthFill { background: linear-gradient(90deg, #873c35, #e87959) !important; }
+    #settingsStatus { min-height: 18px; color: #cfdfc8; font: 11px system-ui, sans-serif; }
     @media (max-width: 650px) {
       #place { top: 13px; left: 14px; } #place strong { font-size: 19px; }
       #objective { top: 67px; width: 80vw; font-size: 12px; }
+      #waypoint { top: 111px; }
       #worldState { top: 13px; right: 14px; }
       #vitals { left: 14px; bottom: 14px; width: 170px; }
       #help { right: 13px; bottom: 13px; font-size: 9px; }
@@ -70,19 +95,24 @@
   <div id="objective" class="hud"><small>Echoes of the Wild</small>Follow the river toward the old bell tower.</div>
   <div id="worldState" class="hud"><span id="timeLabel">Daybreak</span><strong id="weatherLabel">Clear skies</strong></div>
   <div id="vitals" class="hud">
-    VITALITY <span id="healthText">100</span>
+    VITALITY <span id="healthText">100</span>/<span id="healthMaxText">100</span>
     <div class="meter"><div id="healthFill"></div></div>
     STAMINA
     <div class="meter"><div id="staminaFill"></div></div>
+    RUBIES <span id="rubyCount">0</span>
   </div>
   <div id="prompt" class="hud"></div>
   <div id="help" class="hud">WASD / arrows move · mouse look · M map
-Shift sprint · Space jump · E interact
-Click / J strike · C MediaPipe motion</div>
+L journal · I inventory/upgrades · Shift sprint · Q dodge
+Space jump · E interact · J strike · C motion</div>
+  <div id="waypoint" class="hud" aria-live="polite"></div>
+  <div id="bossHud" class="hud">THE HOLLOW WARDEN
+    <div class="meter"><div id="bossHealthFill"></div></div>
+  </div>
   <div id="map" role="button" tabindex="0" aria-label="Open full map" aria-expanded="false" title="Open map (M)">
     <canvas id="mapCanvas" width="1080" height="1080" aria-hidden="true"></canvas>
     <span id="mapTitle">MOSSLIGHT VALE · FIELD MAP</span>
-    <span id="mapLegend">◆ Bellwatch Tower &nbsp; ● Wild Shrine &nbsp; ▲ You &nbsp; · Forest &nbsp; ≋ River<br>Press M or Escape to close</span>
+    <span id="mapLegend">◆ Tower &nbsp; ● Shrine &nbsp; ◇ Quest &nbsp; ♦ Ruby &nbsp; ▴ Raider &nbsp; V Vault &nbsp; ▲ You<br>Press M or Escape to close</span>
   </div>
   <div id="cameraPanel"><video id="cameraVideo" autoplay playsinline muted></video><span id="trackingState">Pose tracking ready</span></div>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -91,7 +121,7 @@ Click / J strike · C MediaPipe motion</div>
       <div class="eyebrow">A living open-world fantasy</div>
       <h1>Emberwild</h1>
       <p>Beyond the cloud-cut ridges, ancient bells are waking beneath the forest. Roam a vast frontier, follow winding rivers, discover wild shrines, and bring light back to the old watchtowers.</p>
-      <p>Explore in first person with keyboard and mouse. Optional MediaPipe motion controls let you lean to move and raise a hand to jump. Camera access is requested only when you choose to enable it.</p>
+      <p>Explore in first person with keyboard and mouse. Collect rubies to improve your vitality and sprint, take quests from villagers, and defend the frontier from wild raiders. Optional MediaPipe motion controls let you lean to move and raise a hand to jump.</p>
       <div class="buttons"><button id="startButton" type="button">Enter the frontier</button><button id="continueButton" type="button" hidden>Continue saved game</button><button id="cameraButton" type="button">Enable MediaPipe motion</button></div>
       <div id="status" role="status" aria-live="polite"></div>
     </div>
@@ -104,8 +134,44 @@ Click / J strike · C MediaPipe motion</div>
       <div class="buttons">
         <button id="resumeButton" type="button">Resume</button>
         <button id="saveButton" type="button">Save game</button>
+        <button id="inventoryButton" type="button">Inventory & upgrades</button>
+        <button id="settingsButton" type="button">Settings</button>
       </div>
       <div id="saveStatus" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+  <section id="journalScreen" class="screen hidden" aria-label="Quest journal">
+    <div class="card">
+      <div class="eyebrow">Field notes</div>
+      <h1>Quest journal</h1>
+      <p>Track a journey to show its waypoint in the world and on the map.</p>
+      <div id="questList"></div>
+      <div class="buttons"><button id="closeJournalButton" type="button">Return to the vale</button></div>
+    </div>
+  </section>
+  <section id="inventoryScreen" class="screen hidden" aria-label="Inventory and upgrades">
+    <div class="card">
+      <div class="eyebrow">Pack and craft</div>
+      <h1>Inventory</h1>
+      <p>Rubies <strong id="inventoryCount">0</strong> · Found <span id="rubyDiscoveryCount">0 / 12</span></p>
+      <div id="upgradeList"></div>
+      <div class="buttons"><button id="closeInventoryButton" type="button">Return</button></div>
+    </div>
+  </section>
+  <section id="settingsScreen" class="screen hidden" aria-label="Settings">
+    <div class="card">
+      <div class="eyebrow">Make the vale yours</div>
+      <h1>Settings</h1>
+      <label class="setting-row" for="lookSensitivity">
+        <span>Look sensitivity <output id="sensitivityValue">0.003</output></span>
+        <input id="lookSensitivity" type="range" min="0.001" max="0.008" step="0.001" value="0.003">
+      </label>
+      <label class="setting-row" for="soundToggle">
+        <span>Ambient sound</span>
+        <input id="soundToggle" type="checkbox" checked>
+      </label>
+      <div id="settingsStatus" role="status" aria-live="polite"></div>
+      <div class="buttons"><button id="closeSettingsButton" type="button">Return to pause menu</button></div>
     </div>
   </section>
 
@@ -127,6 +193,8 @@ Click / J strike · C MediaPipe motion</div>
       startAmbience();
       intro.classList.add("hidden");
       statusText.textContent = "";
+      updateMainObjective();
+      updateWaypointHud();
       canvas.focus?.();
       canvas.requestPointerLock?.();
     });
@@ -541,6 +609,272 @@ Click / J strike · C MediaPipe motion</div>
     makeVillager(0, -40, "#60745d");
     makeVillager(520, -180, "#7c6650");
 
+    const sideQuests = [
+      {
+        id: "forager",
+        giverRole: "Forager",
+        title: "The Forager's Sunberry",
+        description: "Find a sunberry patch in the western vale and bring word back to the Forager.",
+        targetName: "Sunberry patch",
+        x: -650,
+        z: 30,
+        reward: "Vitality and stamina restored",
+        healthReward: 18,
+        staminaReward: 20,
+        rubyReward: 2
+      },
+      {
+        id: "woodworker",
+        giverRole: "Woodworker",
+        title: "A Missing Wedge",
+        description: "Recover the Woodworker's tool bundle near the old forest path, then return it.",
+        targetName: "Tool bundle",
+        x: 115,
+        z: -160,
+        reward: "A hearty meal",
+        healthReward: 10,
+        staminaReward: 35,
+        rubyReward: 2
+      },
+      {
+        id: "bellkeeper",
+        giverRole: "Bell keeper",
+        title: "The Lost Chime",
+        description: "Find a fallen chime fragment east of the vale and return it to the Bell keeper.",
+        targetName: "Chime fragment",
+        x: 640,
+        z: -55,
+        reward: "A blessing of the vale",
+        healthReward: 25,
+        staminaReward: 15,
+        rubyReward: 3
+      },
+      {
+        id: "raider_bounty",
+        giverRole: "Woodworker",
+        title: "Hold the Old Road",
+        description: "The old road is troubled by raiders. Defeat three of them and report back.",
+        kind: "defeat",
+        prerequisite: "woodworker",
+        targetName: "Wild raider",
+        x: 300,
+        z: -350,
+        killsRequired: 3,
+        reward: "Roadward's cache",
+        healthReward: 20,
+        staminaReward: 20,
+        rubyReward: 4
+      }
+    ].map((quest) => {
+      const marker = new THREE.Group();
+      marker.position.set(quest.x, heightAt(quest.x, quest.z), quest.z);
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.9, 0.28, 8), stone);
+      plinth.position.y = 0.14;
+      marker.add(plinth);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.09, 8, 24), trim);
+      ring.position.y = 0.45;
+      ring.rotation.x = Math.PI / 2;
+      marker.add(ring);
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.48),
+        mat("#efcf91", 0.25, { emissive: "#b27732", emissiveIntensity: 1.8 })
+      );
+      crystal.position.y = 1.1;
+      marker.add(crystal);
+      marker.visible = false;
+      scene.add(marker);
+      return { ...quest, kind: quest.kind ?? "find", accepted: false, completed: false, step: "find", kills: 0, marker, crystal, ring };
+    });
+
+    const rubyLocations = [
+      [-260, -300], [-180, 300], [220, -340], [380, 320],
+      [-700, 400], [700, -400], [-720, -500], [800, 430],
+      [0, -500], [0, 500], [-340, 60], [350, -40]
+    ];
+    const rubyPickups = rubyLocations.map(([x, z], id) => {
+      const group = new THREE.Group();
+      group.position.set(x, heightAt(x, z), z);
+      const base = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 8, 20), trim);
+      base.rotation.x = Math.PI / 2;
+      base.position.y = 0.2;
+      group.add(base);
+      const crystal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.42),
+        mat("#cf5268", 0.22, { emissive: "#751d38", emissiveIntensity: 1.5 })
+      );
+      crystal.position.y = 0.85;
+      group.add(crystal);
+      scene.add(group);
+      return { id, x, z, group, crystal, collected: false, phase: id * 1.7 };
+    });
+
+    const raiders = [];
+    function makeRaider(id, x, z) {
+      const group = new THREE.Group();
+      group.position.set(x, heightAt(x, z), z);
+      const hide = mat("#53644f");
+      const leather = mat("#554539");
+      const bark = mat("#786146");
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.7, 5, 8), hide);
+      torso.position.y = 1.2;
+      torso.castShadow = true;
+      group.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), hide);
+      head.position.y = 2.05;
+      head.scale.set(1.05, 0.9, 0.95);
+      group.add(head);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.13, 0.16), bark);
+      brow.position.set(0, 2.32, 0.2);
+      brow.rotation.z = -0.16;
+      group.add(brow);
+      const eyes = mat("#f0bd62", 0.3, { emissive: "#9b5b16", emissiveIntensity: 1.2 });
+      for (const side of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), eyes);
+        eye.position.set(side * 0.12, 2.06, 0.31);
+        group.add(eye);
+      }
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 0.38), leather);
+      shoulder.position.set(-0.43, 1.68, 0);
+      shoulder.rotation.z = 0.15;
+      group.add(shoulder);
+      const arms = [];
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.5, 3, 6), hide);
+        arm.position.set(side * 0.48, 1.25, 0);
+        arm.rotation.z = side * -0.18;
+        group.add(arm);
+        arms.push(arm);
+      }
+      const club = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.95, 6), bark);
+      club.position.set(0.68, 1.25, 0.12);
+      club.rotation.z = -0.25;
+      group.add(club);
+      const telegraph = new THREE.Mesh(
+        new THREE.RingGeometry(1.05, 1.45, 28),
+        new THREE.MeshBasicMaterial({ color: "#e46e53", transparent: true, opacity: 0.58, side: THREE.DoubleSide })
+      );
+      telegraph.rotation.x = -Math.PI / 2;
+      telegraph.position.y = 0.07;
+      telegraph.visible = false;
+      group.add(telegraph);
+      const healthPips = [];
+      for (let pip = 0; pip < 2; pip++) {
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), warmLight);
+        orb.position.set((pip - 0.5) * 0.22, 2.72, 0);
+        group.add(orb);
+        healthPips.push(orb);
+      }
+      scene.add(group);
+      return { id, x, z, group, torso, arms, club, telegraph, windup: 0, health: 2, healthPips, attackCooldown: 0, phase: id * 2.1, defeated: false };
+    }
+    const raiderLocations = [[-300, 350], [300, -350], [760, 250], [-760, -250], [0, 700]];
+    raiderLocations.forEach(([x, z], id) => raiders.push(makeRaider(id, x, z)));
+
+    const dungeonFloorY = heightAt(0, 820) + 5;
+    const dungeon = new THREE.Group();
+    const dungeonStone = mat("#393b38");
+    const dungeonFloorMaterial = mat("#292d2b");
+    const dungeonTrim = mat("#8b6749", 0.62, { metalness: 0.18 });
+    box(dungeon, [46, 1, 82], [0, dungeonFloorY, 820], dungeonFloorMaterial);
+    box(dungeon, [46, 1, 82], [0, dungeonFloorY + 15, 820], dungeonStone);
+    box(dungeon, [1.4, 15, 50], [-22.3, dungeonFloorY + 7, 835], dungeonStone);
+    box(dungeon, [1.4, 15, 50], [22.3, dungeonFloorY + 7, 835], dungeonStone);
+    box(dungeon, [46, 15, 1.4], [0, dungeonFloorY + 7, 859.3], dungeonStone);
+    box(dungeon, [1.4, 15, 29], [-6.6, dungeonFloorY + 7, 794.5], dungeonStone);
+    box(dungeon, [1.4, 15, 29], [6.6, dungeonFloorY + 7, 794.5], dungeonStone);
+    box(dungeon, [17, 15, 1.4], [-14.5, dungeonFloorY + 7, 780.7], dungeonStone);
+    box(dungeon, [17, 15, 1.4], [14.5, dungeonFloorY + 7, 780.7], dungeonStone);
+    const dungeonRune = new THREE.Mesh(
+      new THREE.RingGeometry(7.5, 8.1, 48),
+      new THREE.MeshBasicMaterial({ color: "#b55b43", transparent: true, opacity: 0.48, side: THREE.DoubleSide })
+    );
+    dungeonRune.rotation.x = -Math.PI / 2;
+    dungeonRune.position.set(0, dungeonFloorY + 0.52, 838);
+    dungeon.add(dungeonRune);
+    for (const [x, z] of [[-16, 816], [16, 816], [-16, 850], [16, 850]]) {
+      const torch = new THREE.Group();
+      torch.position.set(x, dungeonFloorY + 0.5, z);
+      box(torch, [0.35, 3.2, 0.35], [0, 2, 0], dungeonTrim);
+      const flame = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.55, 1),
+        mat("#ff9a54", 0.2, { emissive: "#c33e16", emissiveIntensity: 2.2 })
+      );
+      flame.position.y = 4;
+      torch.add(flame);
+      const light = new THREE.PointLight("#ff9a54", 18, 30, 2);
+      light.position.y = 4;
+      torch.add(light);
+      dungeon.add(torch);
+    }
+
+    function makeDungeonBoss() {
+      const group = new THREE.Group();
+      group.position.set(0, dungeonFloorY + 0.5, 846);
+      const armor = mat("#454d48", 0.48, { metalness: 0.35 });
+      const shadowMetal = mat("#282f2c", 0.55, { metalness: 0.42 });
+      const ember = mat("#ef7d55", 0.22, { emissive: "#b52f1c", emissiveIntensity: 2.1 });
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.82, 1.35, 6, 10), armor);
+      torso.position.y = 2.1;
+      torso.castShadow = true;
+      group.add(torso);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.68, 16, 12), shadowMetal);
+      head.position.y = 3.55;
+      group.add(head);
+      for (const side of [-1, 1]) {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.25, 7), dungeonTrim);
+        horn.position.set(side * 0.56, 4.12, -0.08);
+        horn.rotation.z = side * -0.5;
+        group.add(horn);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), ember);
+        eye.position.set(side * 0.27, 3.58, 0.58);
+        group.add(eye);
+        const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.62, 0.8), shadowMetal);
+        shoulder.position.set(side * 0.95, 2.8, 0);
+        group.add(shoulder);
+      }
+      const arms = [];
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.92, 4, 8), armor);
+        arm.position.set(side * 1.05, 1.9, 0);
+        arm.rotation.z = side * -0.12;
+        group.add(arm);
+        arms.push(arm);
+      }
+      const mace = new THREE.Mesh(new THREE.IcosahedronGeometry(0.8, 1), dungeonTrim);
+      mace.position.set(1.65, 1.12, 0.35);
+      group.add(mace);
+      const telegraph = new THREE.Mesh(
+        new THREE.RingGeometry(2.4, 3.3, 48),
+        new THREE.MeshBasicMaterial({ color: "#e46e53", transparent: true, opacity: 0.68, side: THREE.DoubleSide })
+      );
+      telegraph.rotation.x = -Math.PI / 2;
+      telegraph.position.y = 0.12;
+      telegraph.visible = false;
+      group.add(telegraph);
+      group.visible = false;
+      dungeon.add(group);
+      return { group, arms, mace, telegraph, attackCooldown: 0, windup: 0, phase: 0, isBoss: true };
+    }
+    const dungeonBoss = makeDungeonBoss();
+    dungeon.visible = false;
+    scene.add(dungeon);
+
+    const dungeonGate = new THREE.Group();
+    dungeonGate.position.set(0, heightAt(0, -8), -8);
+    dungeonGate.visible = false;
+    for (const x of [-4, 4]) box(dungeonGate, [0.8, 7.5, 0.8], [x, 3.75, 0], trim);
+    box(dungeonGate, [9, 0.9, 0.9], [0, 7.5, 0], trim);
+    const gateRing = new THREE.Mesh(
+      new THREE.TorusGeometry(2.7, 0.16, 12, 40),
+      mat("#90c5ad", 0.24, { emissive: "#3d9b7d", emissiveIntensity: 1.1 })
+    );
+    gateRing.position.set(0, 3.8, 0.48);
+    dungeonGate.add(gateRing);
+    const gateGlow = new THREE.PointLight("#88d0ae", 0, 22);
+    gateGlow.position.set(0, 4, 2);
+    dungeonGate.add(gateGlow);
+    scene.add(dungeonGate);
+
     const rainCount = 900;
     const rainPositions = new Float32Array(rainCount * 3);
     for (let i = 0; i < rainCount; i++) {
@@ -635,7 +969,23 @@ Click / J strike · C MediaPipe motion</div>
     let jumpVelocity = 0;
     let stamina = 100;
     let health = 100;
+    let maxHealth = 100;
+    let rubyCount = 0;
+    let totalRaiderDefeats = 0;
+    let playerHitCooldown = 0;
+    let playerInvulnerable = 0;
+    let dodgeCooldown = 0;
+    let dodgeTime = 0;
+    const dodgeDirection = new THREE.Vector3();
+    let inDungeon = false;
+    let bossDefeated = false;
+    let bossHealth = 8;
+    let upgradeLevels = { vitality: 0, stride: 0 };
+    let lookSensitivity = 0.003;
+    let soundEnabled = true;
     let activatedCount = 0;
+    let mainComplete = false;
+    let trackedQuestId = "main";
     let toastTimer;
     const keys = new Set();
     const input = { x: 0, z: 0, handUp: false, lastGesture: 0 };
@@ -653,6 +1003,333 @@ Click / J strike · C MediaPipe motion</div>
     }
 
     const SAVE_KEY = "emberwild-save-v1";
+    const SETTINGS_KEY = "emberwild-settings-v1";
+
+    function updateVitals() {
+      $("#healthText").textContent = Math.round(health);
+      $("#healthMaxText").textContent = maxHealth;
+      $("#healthFill").style.width = `${THREE.MathUtils.clamp(health / maxHealth * 100, 0, 100)}%`;
+      $("#staminaFill").style.width = `${stamina}%`;
+    }
+
+    function updateBossHud() {
+      $("#bossHud").classList.toggle("on", inDungeon && !bossDefeated);
+      $("#bossHealthFill").style.width = `${THREE.MathUtils.clamp(bossHealth / 8 * 100, 0, 100)}%`;
+    }
+
+    function updateRubyHud() {
+      $("#rubyCount").textContent = rubyCount;
+      $("#inventoryCount").textContent = rubyCount;
+      $("#rubyDiscoveryCount").textContent = `${rubyPickups.filter((pickup) => pickup.collected).length} / ${rubyPickups.length}`;
+    }
+
+    function questAvailable(quest) {
+      return !quest.prerequisite || sideQuests.some((entry) => entry.id === quest.prerequisite && entry.completed);
+    }
+
+    function nearestLivingRaider() {
+      return raiders.filter((raider) => !raider.defeated).reduce((nearest, raider) => {
+        const distance = Math.hypot(player.position.x - raider.group.position.x, player.position.z - raider.group.position.z);
+        return !nearest || distance < nearest.distance ? { raider, distance } : nearest;
+      }, null);
+    }
+
+    function getSideQuestWaypoint(quest) {
+      if (quest.kind === "defeat" && quest.kills < quest.killsRequired) {
+        const nearest = nearestLivingRaider();
+        return nearest
+          ? { name: "Wild raider", x: nearest.raider.group.position.x, z: nearest.raider.group.position.z }
+          : null;
+      }
+      if (quest.kind === "find" && quest.step === "find") {
+        return { name: quest.targetName, x: quest.x, z: quest.z };
+      }
+      const giver = villagers.find((villager) => villager.role === quest.giverRole);
+      return giver ? { name: quest.giverRole, x: giver.group.position.x, z: giver.group.position.z } : null;
+    }
+
+    function updateMainObjective() {
+      const dungeonUnlocked = activatedCount === 4 && !bossDefeated && !mainComplete;
+      dungeonGate.visible = dungeonUnlocked;
+      gateGlow.intensity = dungeonUnlocked ? 2.4 : 0;
+      updateBossHud();
+      if (mainComplete) {
+        $("#objective").innerHTML = "<small>Frontier renewed</small>The four wild shrines sing in harmony. Keep exploring.";
+      } else if (bossDefeated) {
+        $("#objective").innerHTML = "<small>Echoes of the Wild · Warden defeated</small>Return to Bellwatch Tower and ring the bell.";
+      } else if (activatedCount === 4) {
+        $("#objective").innerHTML = inDungeon
+          ? "<small>Echoes of the Wild · 4/4</small>Defeat the Hollow Warden in the vault."
+          : "<small>Echoes of the Wild · 4/4</small>Enter the newly revealed dungeon beneath Bellwatch Tower.";
+      } else {
+        $("#objective").innerHTML = `<small>Echoes of the Wild · ${activatedCount}/4</small>Awaken the remaining wild shrines.`;
+      }
+    }
+
+    function getTrackedWaypoint() {
+      if (trackedQuestId === "main") {
+        if (mainComplete) return null;
+        if (inDungeon) {
+          return bossDefeated
+            ? { name: "Dungeon exit", x: 0, z: 784 }
+            : { name: "Hollow Warden", x: dungeonBoss.group.position.x, z: dungeonBoss.group.position.z };
+        }
+        const shrine = shrines.find((entry) => !entry.activated);
+        if (shrine) return { name: "Wild shrine", x: shrine.x, z: shrine.z };
+        if (bossDefeated) return { name: "Bellwatch Tower", x: tower.position.x, z: tower.position.z };
+        if (activatedCount === 4) return { name: "Dungeon gate", x: 0, z: -8 };
+        return { name: "Bellwatch Tower", x: tower.position.x, z: tower.position.z };
+      }
+      const quest = sideQuests.find((entry) => entry.id === trackedQuestId && entry.accepted && !entry.completed);
+      return quest ? getSideQuestWaypoint(quest) : null;
+    }
+
+    function updateWaypointHud() {
+      const waypoint = getTrackedWaypoint();
+      const label = $("#waypoint");
+      if (!started || !waypoint) {
+        label.textContent = "";
+        return;
+      }
+      const dx = waypoint.x - player.position.x;
+      const dz = waypoint.z - player.position.z;
+      const distance = Math.round(Math.hypot(dx, dz));
+      const relativeAngle = Math.atan2(dx, -dz) + cameraYaw;
+      const direction = Math.cos(relativeAngle) > 0.8 ? "↑"
+        : Math.cos(relativeAngle) < -0.8 ? "↓"
+          : Math.sin(relativeAngle) > 0.8 ? "→"
+            : Math.sin(relativeAngle) < -0.8 ? "←"
+              : Math.cos(relativeAngle) > 0 ? (Math.sin(relativeAngle) > 0 ? "↗" : "↖")
+                : (Math.sin(relativeAngle) > 0 ? "↘" : "↙");
+      label.innerHTML = `${direction} <strong>${waypoint.name}</strong> · ${distance} m`;
+    }
+
+    function renderQuestJournal() {
+      const list = $("#questList");
+      list.replaceChildren();
+      const entries = [{
+        id: "main",
+        title: "Echoes of the Wild",
+        description: mainComplete
+          ? "The bell has rung and the frontier is renewed."
+          : bossDefeated
+            ? "The Hollow Warden is defeated. Return to Bellwatch Tower and ring the bell."
+          : activatedCount === 4
+            ? inDungeon
+              ? "Defeat the Hollow Warden in the vault."
+              : "Enter the newly revealed dungeon beneath Bellwatch Tower."
+            : `Awaken the wild shrines · ${activatedCount}/4.`,
+        status: mainComplete ? "Complete" : "Main journey"
+      }, ...sideQuests.map((quest) => ({
+        id: quest.id,
+        title: quest.title,
+        description: quest.completed
+          ? `${quest.reward}.`
+          : !questAvailable(quest)
+            ? `Complete ${sideQuests.find((entry) => entry.id === quest.prerequisite)?.title} first.`
+            : quest.kind === "defeat" && quest.accepted
+              ? quest.kills >= quest.killsRequired
+                ? `Return to the ${quest.giverRole} for your reward.`
+                : `Defeat wild raiders · ${quest.kills}/${quest.killsRequired}.`
+          : !quest.accepted
+            ? `Ask the ${quest.giverRole} to learn more.`
+            : quest.step === "find"
+              ? `Find: ${quest.targetName}. ${quest.description}`
+              : `Return to the ${quest.giverRole} for your reward.`,
+        status: quest.completed ? "Complete" : !questAvailable(quest) ? "Locked" : quest.accepted ? "In progress" : "Available from " + quest.giverRole
+      }))];
+
+      for (const entry of entries) {
+        const row = document.createElement("article");
+        row.className = "quest-entry";
+        const details = document.createElement("div");
+        const title = document.createElement("h2");
+        title.textContent = entry.title;
+        const description = document.createElement("p");
+        description.textContent = entry.description;
+        const status = document.createElement("small");
+        status.textContent = entry.status;
+        details.append(title, description, status);
+        const trackButton = document.createElement("button");
+        trackButton.type = "button";
+        trackButton.textContent = trackedQuestId === entry.id ? "Tracking" : "Track";
+        const sideQuest = sideQuests.find((quest) => quest.id === entry.id);
+        trackButton.disabled = Boolean(sideQuest && (!sideQuest.accepted || sideQuest.completed));
+        trackButton.addEventListener("click", () => {
+          trackedQuestId = entry.id;
+          renderQuestJournal();
+          updateWaypointHud();
+        });
+        row.append(details, trackButton);
+        list.append(row);
+      }
+    }
+
+    const upgradeCatalog = [
+      { id: "vitality", name: "Vitality", description: "Raise maximum vitality by 25 and restore the gain.", costs: [5, 9] },
+      { id: "stride", name: "Swift stride", description: "Increase sprint speed by 2.", costs: [4, 8] }
+    ];
+
+    function renderInventory() {
+      updateRubyHud();
+      const list = $("#upgradeList");
+      list.replaceChildren();
+      for (const upgrade of upgradeCatalog) {
+        const level = upgradeLevels[upgrade.id];
+        const cost = upgrade.costs[level];
+        const row = document.createElement("article");
+        row.className = "quest-entry";
+        const details = document.createElement("div");
+        const title = document.createElement("h2");
+        title.textContent = `${upgrade.name} · Level ${level}/${upgrade.costs.length}`;
+        const description = document.createElement("p");
+        description.textContent = upgrade.description;
+        details.append(title, description);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = cost === undefined ? "Fully upgraded" : `Upgrade · ${cost} rubies`;
+        button.disabled = cost === undefined || rubyCount < cost;
+        button.addEventListener("click", () => purchaseUpgrade(upgrade.id));
+        row.append(details, button);
+        list.append(row);
+      }
+    }
+
+    function purchaseUpgrade(id) {
+      const upgrade = upgradeCatalog.find((entry) => entry.id === id);
+      if (!upgrade) return;
+      const level = upgradeLevels[id];
+      const cost = upgrade.costs[level];
+      if (cost === undefined || rubyCount < cost) {
+        say(cost === undefined ? `${upgrade.name} is fully upgraded.` : `You need ${cost} rubies for that upgrade.`);
+        return;
+      }
+      rubyCount -= cost;
+      upgradeLevels[id]++;
+      if (id === "vitality") {
+        maxHealth += 25;
+        health = Math.min(maxHealth, health + 25);
+        updateVitals();
+      }
+      updateRubyHud();
+      renderInventory();
+      say(`${upgrade.name} upgraded to level ${upgradeLevels[id]}.`);
+    }
+
+    let inventoryReturnToPause = false;
+    function openInventory() {
+      if (!started) return;
+      inventoryReturnToPause = paused;
+      keys.clear();
+      input.x = input.z = 0;
+      renderInventory();
+      if (paused) $("#pauseScreen").classList.add("hidden");
+      $("#inventoryScreen").classList.remove("hidden");
+      document.exitPointerLock?.();
+      $("#closeInventoryButton").focus();
+    }
+
+    function closeInventory() {
+      $("#inventoryScreen").classList.add("hidden");
+      if (inventoryReturnToPause && paused) {
+        $("#pauseScreen").classList.remove("hidden");
+        $("#inventoryButton").focus();
+      }
+      else if (started && !paused) {
+        canvas.focus?.();
+        canvas.requestPointerLock?.();
+      }
+      inventoryReturnToPause = false;
+    }
+
+    function updateSettingsUI() {
+      $("#lookSensitivity").value = String(lookSensitivity);
+      $("#sensitivityValue").textContent = lookSensitivity.toFixed(3);
+      $("#soundToggle").checked = soundEnabled;
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ lookSensitivity, soundEnabled }));
+        $("#settingsStatus").textContent = "Settings saved on this device.";
+      } catch (error) {
+        console.error("Settings could not be saved.", error);
+        $("#settingsStatus").textContent = "Settings could not be saved in this browser.";
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        if (Number.isFinite(saved?.lookSensitivity) && saved.lookSensitivity >= 0.001 && saved.lookSensitivity <= 0.008) {
+          lookSensitivity = saved.lookSensitivity;
+        }
+        if (typeof saved?.soundEnabled === "boolean") soundEnabled = saved.soundEnabled;
+      } catch (error) {
+        console.warn("Saved settings could not be read; using defaults.", error);
+        $("#settingsStatus").textContent = "Saved settings could not be read; using defaults.";
+      }
+      updateSettingsUI();
+    }
+
+    function openSettings() {
+      if (!paused) return;
+      $("#pauseScreen").classList.add("hidden");
+      $("#settingsStatus").textContent = "";
+      $("#settingsScreen").classList.remove("hidden");
+      updateSettingsUI();
+      $("#lookSensitivity").focus();
+    }
+
+    function closeSettings() {
+      $("#settingsScreen").classList.add("hidden");
+      if (paused) {
+        $("#pauseScreen").classList.remove("hidden");
+        $("#settingsButton").focus();
+      }
+      else if (started) {
+        canvas.focus?.();
+        canvas.requestPointerLock?.();
+      }
+    }
+
+    function gameOverlayOpen() {
+      return !$("#journalScreen").classList.contains("hidden") ||
+        !$("#inventoryScreen").classList.contains("hidden") ||
+        !$("#settingsScreen").classList.contains("hidden");
+    }
+
+    $("#lookSensitivity").addEventListener("input", (event) => {
+      lookSensitivity = Number(event.currentTarget.value);
+      $("#sensitivityValue").textContent = lookSensitivity.toFixed(3);
+      saveSettings();
+    });
+    $("#soundToggle").addEventListener("change", (event) => {
+      soundEnabled = event.currentTarget.checked;
+      if (ambienceGain && ambienceContext) {
+        ambienceGain.gain.setTargetAtTime(soundEnabled ? 0.035 : 0, ambienceContext.currentTime, 0.05);
+      }
+      saveSettings();
+    });
+
+    function openJournal() {
+      if (!started || paused) return;
+      if ($("#map").classList.contains("expanded")) toggleMap(false);
+      keys.clear();
+      input.x = input.z = 0;
+      renderQuestJournal();
+      $("#journalScreen").classList.remove("hidden");
+      document.exitPointerLock?.();
+      $("#closeJournalButton").focus();
+    }
+
+    function closeJournal() {
+      $("#journalScreen").classList.add("hidden");
+      if (started && !paused) {
+        canvas.focus?.();
+        canvas.requestPointerLock?.();
+      }
+    }
 
     function saveGame() {
       const save = {
@@ -665,12 +1342,26 @@ Click / J strike · C MediaPipe motion</div>
           pitch: cameraPitch
         },
         health,
+        maxHealth,
         stamina,
+        rubyCount,
+        upgradeLevels,
+        totalRaiderDefeats,
+        rubyPickups: rubyPickups.map((pickup) => pickup.collected),
+        raiders: raiders.map((raider) => raider.defeated),
+        inDungeon,
+        bossHealth,
+        bossDefeated,
+        bossX: dungeonBoss.group.position.x,
+        bossZ: dungeonBoss.group.position.z,
         worldClock,
         weather,
         nextWeatherChange,
         activatedCount,
-        shrines: shrines.map((shrine) => shrine.activated)
+        shrines: shrines.map((shrine) => shrine.activated),
+        mainComplete,
+        trackedQuestId,
+        sideQuests: sideQuests.map(({ id, accepted, completed, step, kills }) => ({ id, accepted, completed, step, kills }))
       };
       try {
         localStorage.setItem(SAVE_KEY, JSON.stringify(save));
@@ -683,37 +1374,101 @@ Click / J strike · C MediaPipe motion</div>
       }
     }
 
+    function hasSavedGame() {
+      try {
+        return Boolean(localStorage.getItem(SAVE_KEY));
+      } catch (error) {
+        console.warn("Saved game could not be checked.", error);
+        statusText.textContent = "Saved games are unavailable in this browser.";
+        return false;
+      }
+    }
+
     function loadGame() {
       let save;
       try {
         save = JSON.parse(localStorage.getItem(SAVE_KEY));
       } catch (error) {
+        console.error("Saved game could not be read.", error);
         return false;
       }
-      if (!save || save.version !== 1) return false;
+      if (!save || save.version !== 1 || !save.player ||
+          !Number.isFinite(save.player.x) || !Number.isFinite(save.player.z) ||
+          !Number.isFinite(save.player.yaw) || !Number.isFinite(save.player.pitch)) return false;
 
-      player.position.set(save.player.x, heightAt(save.player.x, save.player.z), save.player.z);
+      const worldLimit = worldSize / 2 - 20;
+      const playerX = THREE.MathUtils.clamp(save.player.x, -worldLimit, worldLimit);
+      const playerZ = THREE.MathUtils.clamp(save.player.z, -worldLimit, worldLimit);
+      player.position.set(playerX, heightAt(playerX, playerZ), playerZ);
       cameraYaw = save.player.yaw;
       cameraPitch = save.player.pitch;
-      health = THREE.MathUtils.clamp(save.health ?? 100, 0, 100);
+      upgradeLevels = {
+        vitality: Number.isInteger(save.upgradeLevels?.vitality) ? THREE.MathUtils.clamp(save.upgradeLevels.vitality, 0, 2) : 0,
+        stride: Number.isInteger(save.upgradeLevels?.stride) ? THREE.MathUtils.clamp(save.upgradeLevels.stride, 0, 2) : 0
+      };
+      maxHealth = 100 + upgradeLevels.vitality * 25;
+      health = THREE.MathUtils.clamp(save.health ?? maxHealth, 0, maxHealth);
       stamina = THREE.MathUtils.clamp(save.stamina ?? 100, 0, 100);
+      rubyCount = Number.isInteger(save.rubyCount) ? Math.max(0, save.rubyCount) : 0;
+      rubyPickups.forEach((pickup, index) => {
+        pickup.collected = Boolean(save.rubyPickups?.[index]);
+        pickup.group.visible = !pickup.collected;
+      });
+      raiders.forEach((raider, index) => {
+        raider.defeated = Boolean(save.raiders?.[index]);
+        raider.group.visible = !raider.defeated;
+      });
+      totalRaiderDefeats = Math.max(
+        Number.isInteger(save.totalRaiderDefeats) ? save.totalRaiderDefeats : 0,
+        raiders.filter((raider) => raider.defeated).length
+      );
       worldClock = save.worldClock ?? worldClock;
       weather = save.weather === "rain" ? "rain" : "clear";
       nextWeatherChange = save.nextWeatherChange ?? 36000;
+      mainComplete = Boolean(save.mainComplete);
+      bossDefeated = Boolean(save.bossDefeated || save.mainComplete);
+      bossHealth = bossDefeated
+        ? 0
+        : THREE.MathUtils.clamp(Number.isFinite(save.bossHealth) ? save.bossHealth : 8, 1, 8);
+      dungeonBoss.group.position.x = THREE.MathUtils.clamp(Number.isFinite(save.bossX) ? save.bossX : 0, -17, 17);
+      dungeonBoss.group.position.z = THREE.MathUtils.clamp(Number.isFinite(save.bossZ) ? save.bossZ : 846, 816, 853);
       save.shrines?.forEach((activated, index) => {
         if (shrines[index]) shrines[index].activated = Boolean(activated);
       });
       activatedCount = Math.min(4, shrines.filter((shrine) => shrine.activated).length);
-
-      $("#healthText").textContent = Math.round(health);
-      $("#healthFill").style.width = `${health}%`;
-      $("#staminaFill").style.width = `${stamina}%`;
-      $("#weatherLabel").textContent = weather === "rain" ? "Light rain" : "Clear skies";
-      if (activatedCount === 4) {
-        $("#objective").innerHTML = "<small>Frontier renewed</small>The four wild shrines sing in harmony. Keep exploring.";
-      } else {
-        $("#objective").innerHTML = `<small>Echoes of the Wild · ${activatedCount}/4</small>Awaken the remaining wild shrines.`;
+      inDungeon = Boolean(save.inDungeon) && activatedCount === 4 && !mainComplete;
+      dungeon.visible = inDungeon;
+      dungeonBoss.group.visible = inDungeon && !bossDefeated;
+      if (inDungeon) {
+        if (Math.abs(playerX) > 22 || playerZ < 781 || playerZ > 858 ||
+            (playerZ < 810 && Math.abs(playerX) > 6)) {
+          player.position.set(0, dungeonFloorY + 0.5, 784);
+        } else {
+          player.position.y = dungeonFloorY + 0.5;
+        }
       }
+      save.sideQuests?.forEach((savedQuest) => {
+        const quest = sideQuests.find((entry) => entry.id === savedQuest.id);
+        if (!quest) return;
+        quest.accepted = Boolean(savedQuest.accepted);
+        quest.completed = Boolean(savedQuest.completed);
+        quest.step = savedQuest.step === "return" ? "return" : "find";
+        quest.kills = Number.isInteger(savedQuest.kills)
+          ? THREE.MathUtils.clamp(savedQuest.kills, 0, quest.killsRequired ?? 0)
+          : quest.kind === "defeat" ? Math.min(totalRaiderDefeats, quest.killsRequired) : 0;
+      });
+      trackedQuestId = save.trackedQuestId === "main" || sideQuests.some((quest) => quest.id === save.trackedQuestId && quest.accepted && !quest.completed)
+        ? save.trackedQuestId
+        : "main";
+
+      updateVitals();
+      updateRubyHud();
+      $("#weatherLabel").textContent = weather === "rain" ? "Light rain" : "Clear skies";
+      updateMainObjective();
+      updateQuestMarkers();
+      renderQuestJournal();
+      renderInventory();
+      updateWaypointHud();
       return true;
     }
 
@@ -725,20 +1480,23 @@ Click / J strike · C MediaPipe motion</div>
       input.x = input.z = 0;
       if (paused) {
         if (document.pointerLockElement === canvas) document.exitPointerLock?.();
-        const saved = Boolean(localStorage.getItem(SAVE_KEY));
+        const saved = hasSavedGame();
         $("#pauseSummary").textContent = saved
           ? "A save is waiting locally in this browser."
           : "The frontier waits where you left it.";
         $("#saveStatus").textContent = "";
         $("#resumeButton").focus();
       } else {
-        canvas.requestPointerLock?.();
+        if (!gameOverlayOpen()) canvas.requestPointerLock?.();
       }
     }
 
-    continueButton.hidden = !Boolean(localStorage.getItem(SAVE_KEY));
+    continueButton.hidden = !hasSavedGame();
     continueButton.addEventListener("click", () => {
-      if (!loadGame()) return;
+      if (!loadGame()) {
+        statusText.textContent = "The saved game could not be loaded.";
+        return;
+      }
       started = true;
       startAmbience();
       intro.classList.add("hidden");
@@ -749,6 +1507,12 @@ Click / J strike · C MediaPipe motion</div>
     });
     $("#resumeButton").addEventListener("click", () => togglePause(false));
     $("#saveButton").addEventListener("click", saveGame);
+    $("#closeJournalButton").addEventListener("click", closeJournal);
+    $("#inventoryButton").addEventListener("click", openInventory);
+    $("#closeInventoryButton").addEventListener("click", closeInventory);
+    $("#settingsButton").addEventListener("click", openSettings);
+    $("#closeSettingsButton").addEventListener("click", closeSettings);
+    loadSettings();
 
     function startAmbience() {
       if (ambienceContext) {
@@ -757,7 +1521,7 @@ Click / J strike · C MediaPipe motion</div>
       }
       ambienceContext = new (window.AudioContext || window.webkitAudioContext)();
       ambienceGain = ambienceContext.createGain();
-      ambienceGain.gain.value = 0.035;
+      ambienceGain.gain.value = soundEnabled ? 0.035 : 0;
       ambienceGain.connect(ambienceContext.destination);
       const buffer = ambienceContext.createBuffer(1, ambienceContext.sampleRate * 2, ambienceContext.sampleRate);
       const data = buffer.getChannelData(0);
@@ -783,6 +1547,10 @@ Click / J strike · C MediaPipe motion</div>
       camera.lookAt(cameraLook);
     }
     function updatePlace() {
+      if (inDungeon) {
+        $("#placeName").textContent = "The Hollow Vault";
+        return;
+      }
       const names = [
         { name: "Glasswater Reach", x: -520, z: 0, r: 240 },
         { name: "Mosslight Vale", x: 0, z: 0, r: 280 },
@@ -901,6 +1669,76 @@ Click / J strike · C MediaPipe motion</div>
       context.closePath();
       context.fill();
       context.stroke();
+      if (activatedCount === 4) {
+        const gateX = mapX(0);
+        const gateY = mapY(-8);
+        context.strokeStyle = "#90c5ad";
+        context.lineWidth = 3;
+        context.beginPath();
+        context.arc(gateX, gateY, 12, 0, Math.PI * 2);
+        context.stroke();
+        context.fillStyle = "#90c5ad";
+        context.font = "bold 18px system-ui";
+        context.textAlign = "center";
+        context.fillText("V", gateX, gateY + 6);
+      }
+      for (const quest of sideQuests) {
+        if (!quest.accepted || quest.completed) continue;
+        const waypoint = getSideQuestWaypoint(quest);
+        if (!waypoint) continue;
+        const x = mapX(waypoint.x);
+        const y = mapY(waypoint.z);
+        const tracked = trackedQuestId === quest.id;
+        context.strokeStyle = tracked ? "#efcf91" : "#9dc9b3";
+        context.fillStyle = "#111915";
+        context.lineWidth = tracked ? 4 : 2;
+        context.beginPath();
+        context.moveTo(x, y - 9);
+        context.lineTo(x + 8, y);
+        context.lineTo(x, y + 9);
+        context.lineTo(x - 8, y);
+        context.closePath();
+        context.fill();
+        context.stroke();
+      }
+      for (const pickup of rubyPickups) {
+        if (pickup.collected) continue;
+        const x = mapX(pickup.x);
+        const y = mapY(pickup.z);
+        context.fillStyle = "#cf5268";
+        context.beginPath();
+        context.moveTo(x, y - 6);
+        context.lineTo(x + 5, y);
+        context.lineTo(x, y + 6);
+        context.lineTo(x - 5, y);
+        context.closePath();
+        context.fill();
+      }
+      for (const raider of raiders) {
+        if (raider.defeated) continue;
+        const x = mapX(raider.group.position.x);
+        const y = mapY(raider.group.position.z);
+        context.fillStyle = "#d77b57";
+        context.beginPath();
+        context.arc(x, y, 5, 0, Math.PI * 2);
+        context.fill();
+      }
+      if (inDungeon && !bossDefeated) {
+        context.fillStyle = "#e46e53";
+        context.beginPath();
+        context.arc(mapX(dungeonBoss.group.position.x), mapY(dungeonBoss.group.position.z), 10, 0, Math.PI * 2);
+        context.fill();
+      }
+      const trackedWaypoint = getTrackedWaypoint();
+      if (trackedWaypoint) {
+        const x = mapX(trackedWaypoint.x);
+        const y = mapY(trackedWaypoint.z);
+        context.beginPath();
+        context.arc(x, y, 15, 0, Math.PI * 2);
+        context.strokeStyle = "#efcf91aa";
+        context.lineWidth = 2;
+        context.stroke();
+      }
       context.fillStyle = "#f4e3ba";
       context.save();
       context.translate(mapX(player.position.x), mapY(player.position.z));
@@ -943,43 +1781,266 @@ Click / J strike · C MediaPipe motion</div>
         body.rotation.y = 0;
         armPivots[1].rotation.x = 0;
       }, 180);
+      const target = nearestRaiderInRange(4.8);
+      if (target) {
+        if (target.isBoss) {
+          bossHealth = Math.max(0, bossHealth - 1);
+          updateBossHud();
+          if (bossHealth === 0) {
+            bossDefeated = true;
+            target.group.visible = false;
+            target.telegraph.visible = false;
+            rubyCount += 8;
+            updateRubyHud();
+            renderInventory();
+            updateMainObjective();
+            updateWaypointHud();
+            renderQuestJournal();
+            say("The Hollow Warden falls · Eight rubies reclaimed. Ring the bell!");
+          } else {
+            say(`The Warden staggers · ${bossHealth} vitality remains`);
+          }
+          return;
+        }
+        target.health--;
+        target.healthPips[target.health]?.removeFromParent();
+        if (target.health <= 0) {
+          target.defeated = true;
+          target.group.visible = false;
+          totalRaiderDefeats++;
+          rubyCount++;
+          for (const quest of sideQuests) {
+            if (quest.accepted && !quest.completed && quest.kind === "defeat") {
+              quest.kills = Math.min(quest.killsRequired, quest.kills + 1);
+            }
+          }
+          updateRubyHud();
+          renderInventory();
+          renderQuestJournal();
+          say("Wild raider defeated · Ruby +1");
+        } else {
+          say(`Wild raider struck · ${target.health} vitality remains`);
+        }
+        return;
+      }
       const dist = Math.hypot(player.position.x - tower.position.x, player.position.z - tower.position.z);
-      if (dist < 5 && activatedCount === 0) {
-        say("The bell answers, but the wild shrines still sleep.");
+      if (dist < 5 && activatedCount < 4) {
+        say(`The bell is silent. Awaken the wild shrines · ${activatedCount}/4`);
         return;
       }
       if (dist < 5) {
-        activatedCount = 4;
-        $("#objective").innerHTML = "<small>Frontier renewed</small>The four wild shrines sing in harmony. Keep exploring.";
-        say("Bellwatch rings across the valley. The frontier awakens.");
+        if (!bossDefeated && !mainComplete) {
+          say("The newly revealed gate answers E · INTERACT.");
+        } else if (mainComplete) {
+          say("The bell's song still carries across the valley.");
+        } else {
+          mainComplete = true;
+          updateMainObjective();
+          say("Bellwatch rings across the valley. The frontier awakens.");
+        }
         return;
       }
       say("Your blade glints in the open air.");
     }
+
+    function nearestRaiderInRange(maxDistance) {
+      const forwardX = -Math.sin(cameraYaw);
+      const forwardZ = -Math.cos(cameraYaw);
+      const hostiles = raiders.filter((raider) => !raider.defeated);
+      if (inDungeon && !bossDefeated) hostiles.push(dungeonBoss);
+      return hostiles.reduce((nearest, raider) => {
+        const dx = raider.group.position.x - player.position.x;
+        const dz = raider.group.position.z - player.position.z;
+        const distance = Math.hypot(dx, dz);
+        const facing = distance === 0 ? 1 : (dx * forwardX + dz * forwardZ) / distance;
+        return distance <= maxDistance && facing > 0.12 && (!nearest || distance < nearest.distance)
+          ? { raider, distance }
+          : nearest;
+      }, null)?.raider ?? null;
+    }
+
+    function nearestRubyPickup() {
+      return rubyPickups.filter((pickup) => !pickup.collected).reduce((nearest, pickup) => {
+        const distance = Math.hypot(player.position.x - pickup.x, player.position.z - pickup.z);
+        return distance < 4.5 && (!nearest || distance < nearest.distance) ? { pickup, distance } : nearest;
+      }, null)?.pickup ?? null;
+    }
+
+    function nearestVillager() {
+      return villagers.reduce((nearest, villager) => {
+        const distance = Math.hypot(
+          player.position.x - villager.group.position.x,
+          player.position.z - villager.group.position.z
+        );
+        return distance < 5 && (!nearest || distance < nearest.distance)
+          ? { villager, distance }
+          : nearest;
+      }, null);
+    }
+
+    function updateQuestMarkers() {
+      for (const quest of sideQuests) {
+        quest.marker.visible = quest.kind === "find" && quest.accepted && !quest.completed && quest.step === "find";
+      }
+    }
+
+    function completeSideQuest(quest) {
+      quest.completed = true;
+      if (trackedQuestId === quest.id) trackedQuestId = "main";
+      health = Math.min(maxHealth, health + quest.healthReward);
+      stamina = Math.min(100, stamina + quest.staminaReward);
+      rubyCount += quest.rubyReward;
+      updateVitals();
+      updateRubyHud();
+      updateQuestMarkers();
+      renderQuestJournal();
+      renderInventory();
+      say(`${quest.reward} · Rubies +${quest.rubyReward}`);
+    }
+
+    function canTurnInQuest(quest) {
+      return quest.kind === "defeat"
+        ? quest.kills >= quest.killsRequired
+        : quest.step === "return";
+    }
+
+    function acceptSideQuest(quest) {
+      quest.accepted = true;
+      if (quest.kind === "defeat") quest.kills = Math.min(totalRaiderDefeats, quest.killsRequired);
+      trackedQuestId = quest.id;
+      updateQuestMarkers();
+      renderQuestJournal();
+      say(`${quest.giverRole} · ${quest.description}`);
+    }
+
+    function enterDungeon() {
+      if (activatedCount !== 4 || bossDefeated) return;
+      if ($("#map").classList.contains("expanded")) toggleMap(false);
+      inDungeon = true;
+      dungeon.visible = true;
+      dungeonBoss.group.visible = true;
+      dungeonBoss.windup = 0;
+      dungeonBoss.telegraph.visible = false;
+      dungeonBoss.attackCooldown = Math.max(dungeonBoss.attackCooldown, 1);
+      player.position.set(0, dungeonFloorY + 0.5, 784);
+      cameraYaw = Math.PI;
+      cameraPitch = 0;
+      jumpVelocity = 0;
+      dodgeTime = 0;
+      keys.clear();
+      input.x = input.z = input.handUp = false;
+      updatePlace();
+      updateMainObjective();
+      updateWaypointHud();
+      say("The shrine-song opens the Hollow Vault. The Warden stirs below.");
+    }
+
+    function exitDungeon() {
+      inDungeon = false;
+      dungeon.visible = false;
+      dungeonBoss.windup = 0;
+      dungeonBoss.telegraph.visible = false;
+      player.position.set(0, heightAt(0, -14), -14);
+      cameraYaw = Math.PI;
+      cameraPitch = 0;
+      jumpVelocity = 0;
+      dodgeTime = 0;
+      keys.clear();
+      input.x = input.z = input.handUp = false;
+      updatePlace();
+      updateMainObjective();
+      updateWaypointHud();
+      say(bossDefeated ? "You emerge beneath Bellwatch Tower. The bell awaits." : "You leave the vault. The Warden remains below.");
+    }
+
     function interact() {
+      if (!started) return;
+      if (inDungeon && Math.hypot(player.position.x, player.position.z - 784) < 4.5) {
+        exitDungeon();
+        return;
+      }
       let nearest = null;
       for (const shrine of shrines) {
         const distance = Math.hypot(player.position.x - shrine.x, player.position.z - shrine.z);
-        if (distance < 5 && (!nearest || distance < nearest.distance)) nearest = { shrine, distance };
+        if (!shrine.activated && distance < 5 && (!nearest || distance < nearest.distance)) nearest = { shrine, distance };
       }
-      const towerDistance = Math.hypot(player.position.x - tower.position.x, player.position.z - tower.position.z);
       if (nearest) {
-        if (nearest.shrine.activated) { say("This wild shrine is already awake."); return; }
         nearest.shrine.activated = true;
         activatedCount++;
-        health = Math.min(100, health + 20);
-        $("#healthText").textContent = health;
-        $("#healthFill").style.width = `${health}%`;
-        $("#objective").innerHTML = `<small>Echoes of the Wild · ${activatedCount}/4</small>Awaken the remaining wild shrines.`;
+        health = Math.min(maxHealth, health + 20);
+        updateVitals();
+        updateMainObjective();
         say(`Wild shrine awakened · ${activatedCount} of 4`);
         return;
       }
-      if (towerDistance < 8) {
-        if (activatedCount < 4) say(`The bell is silent. Awaken the wild shrines · ${activatedCount}/4`);
-        else attack();
+
+      const activeTarget = sideQuests.find((quest) =>
+        quest.kind === "find" && quest.accepted && !quest.completed && quest.step === "find" &&
+        Math.hypot(player.position.x - quest.x, player.position.z - quest.z) < 5
+      );
+      if (activeTarget) {
+        activeTarget.step = "return";
+        updateQuestMarkers();
+        renderQuestJournal();
+        say(`${activeTarget.targetName} found. Return to the ${activeTarget.giverRole}.`);
         return;
       }
-      say("No nearby landmark to interact with.");
+
+      const ruby = nearestRubyPickup();
+      if (ruby) {
+        ruby.collected = true;
+        ruby.group.visible = false;
+        rubyCount++;
+        updateRubyHud();
+        renderInventory();
+        say("Ruby collected.");
+        return;
+      }
+
+      const dungeonGateDistance = Math.hypot(player.position.x, player.position.z + 8);
+      if (!inDungeon && activatedCount === 4 && !bossDefeated && !mainComplete && dungeonGateDistance < 10) {
+        enterDungeon();
+        return;
+      }
+
+      const nearby = nearestVillager();
+      if (nearby) {
+        const roleQuests = sideQuests.filter((quest) => quest.giverRole === nearby.villager.role);
+        const activeQuest = roleQuests.find((quest) => quest.accepted && !quest.completed);
+        if (activeQuest) {
+          if (canTurnInQuest(activeQuest)) {
+            completeSideQuest(activeQuest);
+          } else if (activeQuest.kind === "defeat") {
+            say(`${nearby.villager.role} · Defeat wild raiders · ${activeQuest.kills}/${activeQuest.killsRequired}.`);
+          } else {
+            say(`${nearby.villager.role} · Look for the ${activeQuest.targetName.toLowerCase()} marked on your map.`);
+          }
+        } else {
+          const nextQuest = roleQuests.find((quest) => !quest.accepted && !quest.completed && questAvailable(quest));
+          if (nextQuest) {
+            acceptSideQuest(nextQuest);
+          } else if (roleQuests.every((quest) => quest.completed)) {
+            say(`${nearby.villager.role} · Thank you again for your help.`);
+          } else {
+            say(`${nearby.villager.role} · Finish your current request first.`);
+          }
+        }
+        return;
+      }
+
+      const towerDistance = Math.hypot(player.position.x - tower.position.x, player.position.z - tower.position.z);
+      if (towerDistance < 10) {
+        if (activatedCount < 4) say(`The bell is silent. Awaken the wild shrines · ${activatedCount}/4`);
+        else if (!bossDefeated) enterDungeon();
+        else if (mainComplete) say("The bell's song still carries across the valley.");
+        else {
+          mainComplete = true;
+          updateMainObjective();
+          say("Bellwatch rings across the valley. The frontier awakens.");
+        }
+        return;
+      }
+      say("Nothing nearby to interact with.");
     }
     function movementVector() {
       const forward = new THREE.Vector3(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
@@ -995,26 +2056,159 @@ Click / J strike · C MediaPipe motion</div>
       return forward.multiplyScalar(z).add(right.multiplyScalar(x));
     }
     function blockedAt(x, z) {
+      if (inDungeon) {
+        if (Math.abs(x) > 21 || z < 781 || z > 858) return true;
+        if (z < 810 && Math.abs(x) > 5.5) return true;
+        return false;
+      }
       return treePositions.some((tree) =>
         Math.hypot(x - tree.x, z - tree.z) < tree.radius + 0.75
       );
     }
-    function updatePlayer(delta, time) {
-      if (!started || paused) return;
+
+    function damagePlayer(amount, source = "a wild raider") {
+      if (playerInvulnerable > 0) return;
+      if (playerHitCooldown > 0) return;
+      playerHitCooldown = 1.1;
+      health = Math.max(0, health - amount);
+      updateVitals();
+      if (health === 0) {
+        player.position.set(0, inDungeon ? dungeonFloorY + 0.5 : heightAt(0, 0), inDungeon ? 784 : 0);
+        health = maxHealth;
+        stamina = 100;
+        jumpVelocity = 0;
+        playerHitCooldown = 1.6;
+        updateVitals();
+        say(inDungeon ? "The Warden drives you back to the vault entrance." : "The raiders drove you back to the vale. Your journey continues.");
+      } else {
+        say(`Struck by ${source} · Vitality ${Math.round(health)}/${maxHealth}`);
+      }
+    }
+
+    function updateDungeonBoss(delta) {
+      if (!inDungeon || bossDefeated) return;
+      const boss = dungeonBoss;
+      boss.attackCooldown = Math.max(0, boss.attackCooldown - delta);
+      const dx = player.position.x - boss.group.position.x;
+      const dz = player.position.z - boss.group.position.z;
+      const distance = Math.hypot(dx, dz);
+      boss.group.rotation.y = Math.atan2(dx, dz);
+      if (boss.windup > 0) {
+        if (distance > 4.5) {
+          boss.windup = 0;
+          boss.telegraph.visible = false;
+          return;
+        }
+        boss.windup = Math.max(0, boss.windup - delta);
+        boss.telegraph.scale.setScalar(1 + Math.sin(boss.windup * 18) * 0.08);
+        if (boss.windup === 0) {
+          boss.telegraph.visible = false;
+          boss.arms[1].rotation.x = -1.15;
+          boss.mace.rotation.x = -0.8;
+          damagePlayer(18, "the Hollow Warden");
+        }
+      } else if (distance <= 3.5 && boss.attackCooldown <= 0) {
+        boss.attackCooldown = 2.5;
+        boss.windup = 0.85;
+        boss.telegraph.visible = true;
+        say("The Warden draws back its mace · Q to dodge!");
+      } else if (distance > 3.5 && distance < 35) {
+        const step = Math.min(1.9 * delta, distance - 3.1);
+        boss.group.position.x = THREE.MathUtils.clamp(boss.group.position.x + dx / distance * step, -17, 17);
+        boss.group.position.z = THREE.MathUtils.clamp(boss.group.position.z + dz / distance * step, 816, 853);
+        boss.arms[1].rotation.x = Math.sin(performance.now() * 0.003) * 0.12;
+      }
+      if (boss.windup === 0 && distance <= 3.5) {
+        boss.arms[1].rotation.x = THREE.MathUtils.lerp(boss.arms[1].rotation.x, 0, delta * 4);
+        boss.mace.rotation.x = THREE.MathUtils.lerp(boss.mace.rotation.x, 0, delta * 4);
+      }
+    }
+
+    function updateRaiders(delta, time) {
+      playerHitCooldown = Math.max(0, playerHitCooldown - delta);
+      playerInvulnerable = Math.max(0, playerInvulnerable - delta);
+      if (!started) return;
+      for (const raider of raiders) {
+        if (raider.defeated) continue;
+        raider.attackCooldown = Math.max(0, raider.attackCooldown - delta);
+        const dx = player.position.x - raider.group.position.x;
+        const dz = player.position.z - raider.group.position.z;
+        const distance = Math.hypot(dx, dz);
+        if (distance < 28) {
+          raider.group.rotation.y = Math.atan2(dx, dz);
+          if (raider.windup > 0) {
+            if (distance > 3.3) {
+              raider.windup = 0;
+              raider.telegraph.visible = false;
+            } else {
+              raider.windup = Math.max(0, raider.windup - delta);
+              raider.telegraph.material.opacity = 0.35 + Math.sin(time * 0.025) * 0.18;
+              if (raider.windup === 0) {
+                raider.telegraph.visible = false;
+                raider.arms[0].rotation.x = -1;
+                damagePlayer(9);
+              }
+            }
+          } else if (distance <= 2.4 && raider.attackCooldown <= 0) {
+            raider.attackCooldown = 1.5;
+            raider.windup = 0.58;
+            raider.telegraph.visible = true;
+          } else if (distance > 2.4) {
+            const step = Math.min(2.5 * delta, distance - 2.1);
+            const stepX = dx / distance * step;
+            const stepZ = dz / distance * step;
+            if (!blockedAt(raider.group.position.x + stepX, raider.group.position.z)) raider.group.position.x += stepX;
+            if (!blockedAt(raider.group.position.x, raider.group.position.z + stepZ)) raider.group.position.z += stepZ;
+            raider.arms[0].rotation.x = Math.sin(time * 0.009 + raider.phase) * 0.22;
+          }
+        } else {
+          if (raider.windup > 0) {
+            raider.windup = 0;
+            raider.telegraph.visible = false;
+          }
+          raider.group.position.y += (heightAt(raider.group.position.x, raider.group.position.z) - raider.group.position.y) * delta * 4;
+          raider.group.rotation.y = Math.sin(time * 0.0007 + raider.phase) * 0.12;
+        }
+        raider.group.position.y = heightAt(raider.group.position.x, raider.group.position.z);
+        raider.group.position.x = THREE.MathUtils.clamp(raider.group.position.x, -worldSize / 2 + 20, worldSize / 2 - 20);
+        raider.group.position.z = THREE.MathUtils.clamp(raider.group.position.z, -worldSize / 2 + 20, worldSize / 2 - 20);
+      }
+      updateDungeonBoss(delta);
+    }
+
+    function dodge() {
+      if (!started || paused || gameOverlayOpen() || dodgeCooldown > 0 || stamina < 25) return;
       const direction = movementVector();
+      if (direction.lengthSq() < 0.001) {
+        direction.set(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
+      }
+      dodgeDirection.copy(direction.normalize());
+      dodgeCooldown = 1.15;
+      dodgeTime = 0.34;
+      stamina -= 25;
+      playerInvulnerable = Math.max(playerInvulnerable, 0.42);
+      updateVitals();
+    }
+
+    function updatePlayer(delta, time) {
+      if (!started || paused || gameOverlayOpen()) return;
+      dodgeCooldown = Math.max(0, dodgeCooldown - delta);
+      dodgeTime = Math.max(0, dodgeTime - delta);
+      const dodging = dodgeTime > 0;
+      const direction = dodging ? dodgeDirection.clone() : movementVector();
       const moving = direction.lengthSq() > 0.001;
       const sprinting = moving && (keys.has("shift") || input.z > 0.85) && stamina > 1;
       stamina = THREE.MathUtils.clamp(stamina + (sprinting ? -28 : 18) * delta, 0, 100);
       $("#staminaFill").style.width = `${stamina}%`;
       if (moving) {
-        const speed = sprinting ? 10 : 5.2;
+        const speed = dodging ? 17 : sprinting ? 10 + upgradeLevels.stride * 2 : 5.2;
         const moveX = direction.x * speed * delta;
         const moveZ = direction.z * speed * delta;
         if (!blockedAt(player.position.x + moveX, player.position.z)) player.position.x += moveX;
         if (!blockedAt(player.position.x, player.position.z + moveZ)) player.position.z += moveZ;
         player.rotation.y = Math.atan2(direction.x, direction.z);
         body.position.y = Math.abs(Math.sin(time * (sprinting ? 0.014 : 0.01))) * 0.09;
-        body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, -direction.x * 0.1, 0.12);
+        body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, -direction.x * (dodging ? 0.32 : 0.1), 0.12);
         const stride = Math.sin(time * (sprinting ? 0.014 : 0.009)) * (sprinting ? 0.82 : 0.52);
         armPivots[0].rotation.x = stride;
         armPivots[1].rotation.x = -stride;
@@ -1028,7 +2222,7 @@ Click / J strike · C MediaPipe motion</div>
         legPivots[0].rotation.x *= 0.88;
         legPivots[1].rotation.x *= 0.88;
       }
-      const ground = heightAt(player.position.x, player.position.z);
+      const ground = inDungeon ? dungeonFloorY + 0.5 : heightAt(player.position.x, player.position.z);
       player.position.y += jumpVelocity * delta;
       jumpVelocity -= 18 * delta;
       if (player.position.y <= ground) { player.position.y = ground; jumpVelocity = 0; }
@@ -1040,8 +2234,26 @@ Click / J strike · C MediaPipe motion</div>
       player.position.x = THREE.MathUtils.clamp(player.position.x, -(worldSize / 2 - 20), worldSize / 2 - 20);
       player.position.z = THREE.MathUtils.clamp(player.position.z, -(worldSize / 2 - 20), worldSize / 2 - 20);
       updatePlace();
-      $("#prompt").textContent = shrines.some((shrine) => !shrine.activated && Math.hypot(player.position.x - shrine.x, player.position.z - shrine.z) < 5)
-        ? "E · AWAKEN SHRINE" : Math.hypot(player.position.x - tower.position.x, player.position.z - tower.position.z) < 8 ? "E · RING THE BELL" : "";
+      const nearShrine = shrines.some((shrine) =>
+        !shrine.activated && Math.hypot(player.position.x - shrine.x, player.position.z - shrine.z) < 5
+      );
+      const nearQuestTarget = sideQuests.some((quest) =>
+        quest.kind === "find" && quest.accepted && !quest.completed && quest.step === "find" &&
+        Math.hypot(player.position.x - quest.x, player.position.z - quest.z) < 5
+      );
+      const nearRuby = Boolean(nearestRubyPickup());
+      const nearbyHostile = nearestRaiderInRange(5);
+      const nearVillager = nearestVillager();
+      const nearDungeonExit = inDungeon && Math.hypot(player.position.x, player.position.z - 784) < 4.5;
+      const nearTower = !inDungeon && Math.hypot(player.position.x - tower.position.x, player.position.z - tower.position.z) < 10;
+      $("#prompt").textContent = nearShrine ? "E · AWAKEN SHRINE"
+        : nearQuestTarget ? "E · INVESTIGATE"
+          : nearRuby ? "E · COLLECT RUBY"
+            : nearbyHostile ? `J · STRIKE ${nearbyHostile.isBoss ? "WARDEN" : "RAIDER"}`
+              : nearDungeonExit ? "E · RETURN TO BELLWATCH"
+                : nearTower && activatedCount === 4 && !bossDefeated && !mainComplete ? "E · ENTER THE DUNGEON"
+                  : nearVillager ? `E · SPEAK TO ${nearVillager.villager.role.toUpperCase()}`
+                    : nearTower ? "E · RING THE BELL" : "";
     }
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button === 0 && started && !paused && !dragLook) attack();
@@ -1055,16 +2267,12 @@ Click / J strike · C MediaPipe motion</div>
       canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener("pointermove", (event) => {
-      if (!started) return;
+      if (!started || paused || gameOverlayOpen()) return;
       const movementX = event.movementX || (event.clientX - lastPointerX);
       const movementY = event.movementY || (event.clientY - lastPointerY);
-      if (dragLook) {
-        cameraYaw -= movementX * 0.006;
-        cameraPitch = THREE.MathUtils.clamp(cameraPitch - movementY * 0.004, -1.2, 1.2);
-      } else {
-        cameraYaw -= movementX * 0.003;
-        cameraPitch = THREE.MathUtils.clamp(cameraPitch - movementY * 0.003, -1.2, 1.2);
-      }
+      const sensitivity = lookSensitivity * (dragLook ? 2 : 1);
+      cameraYaw -= movementX * sensitivity;
+      cameraPitch = THREE.MathUtils.clamp(cameraPitch - movementY * sensitivity * (dragLook ? 2 / 3 : 1), -1.2, 1.2);
       lastPointerX = event.clientX;
       lastPointerY = event.clientY;
     });
@@ -1074,11 +2282,42 @@ Click / J strike · C MediaPipe motion</div>
     }, { passive: true });
     window.addEventListener("keydown", (event) => {
       const key = event.key.toLowerCase();
+      if (!$("#settingsScreen").classList.contains("hidden")) {
+        if (key === "escape") {
+          event.preventDefault();
+          closeSettings();
+        }
+        return;
+      }
+      if (!$("#inventoryScreen").classList.contains("hidden")) {
+        if (key === "escape" || key === "i" || key === "u") {
+          event.preventDefault();
+          closeInventory();
+        }
+        return;
+      }
+      if (!$("#journalScreen").classList.contains("hidden")) {
+        if (key === "escape" || key === "l") {
+          event.preventDefault();
+          closeJournal();
+        }
+        return;
+      }
       if (paused) {
         if (key === "escape") {
           event.preventDefault();
           togglePause(false);
         }
+        return;
+      }
+      if (key === "l" && started) {
+        event.preventDefault();
+        openJournal();
+        return;
+      }
+      if ((key === "i" || key === "u") && started) {
+        event.preventDefault();
+        openInventory();
         return;
       }
       if (key === "m" && started) {
@@ -1100,6 +2339,7 @@ Click / J strike · C MediaPipe motion</div>
       keys.add(key);
       if (event.repeat) return;
       if (key === " ") jumpVelocity = 7.5;
+      if (key === "q") dodge();
       if (key === "e") interact();
       if (key === "j") attack();
       if (key === "c") toggleWebcam();
@@ -1213,11 +2453,12 @@ Click / J strike · C MediaPipe motion</div>
     const clock = new THREE.Clock();
     function animate(time) {
       const delta = Math.min(clock.getDelta(), 0.04);
-      if (paused) {
+      if (paused || gameOverlayOpen()) {
         renderer.render(scene, camera);
         return;
       }
       updatePlayer(delta, time);
+      updateRaiders(delta, time);
       updateCamera(delta);
       trackPose(time);
       attackCooldown = Math.max(0, attackCooldown - delta);
@@ -1230,14 +2471,15 @@ Click / J strike · C MediaPipe motion</div>
       const duskSky = new THREE.Color("#b88972");
       const nightSky = new THREE.Color("#101a27");
       const skyColor = nightSky.clone().lerp(duskSky, daylight).lerp(daySky, daylight);
-      scene.background.copy(skyColor);
-      scene.fog.color.copy(skyColor);
-      hemi.intensity = 0.25 + daylight * 1.35;
-      hemi.color.set(daylight > 0.35 ? "#d9e8ef" : "#8094b1");
-      sun.intensity = 0.08 + daylight * 3.2;
+      const vaultColor = new THREE.Color("#171817");
+      scene.background.copy(inDungeon ? vaultColor : skyColor);
+      scene.fog.color.copy(inDungeon ? vaultColor : skyColor);
+      hemi.intensity = inDungeon ? 0.16 : 0.25 + daylight * 1.35;
+      hemi.color.set(inDungeon ? "#78645a" : daylight > 0.35 ? "#d9e8ef" : "#8094b1");
+      sun.intensity = inDungeon ? 0.04 : 0.08 + daylight * 3.2;
       sun.position.set(Math.cos(dayAngle) * 110, 45 + sunHeight * 100, Math.sin(dayAngle) * 110);
-      fillLight.intensity = 0.12 + daylight * 0.55;
-      renderer.toneMappingExposure = 0.72 + daylight * 0.38;
+      fillLight.intensity = inDungeon ? 0.04 : 0.12 + daylight * 0.55;
+      renderer.toneMappingExposure = inDungeon ? 0.82 : 0.72 + daylight * 0.38;
       const hours = Math.floor(worldClock * 24);
       const minutes = Math.floor((worldClock * 24 - hours) * 60);
       const timeLabel = hours < 5 ? "Deep night" : hours < 8 ? "Dawn" : hours < 12 ? "Morning" : hours < 17 ? "Afternoon" : hours < 20 ? "Golden hour" : "Night";
@@ -1250,7 +2492,9 @@ Click / J strike · C MediaPipe motion</div>
         $("#weatherLabel").textContent = weather === "rain" ? "Light rain" : "Clear skies";
         say(weather === "rain" ? "Rain drifts across the vale." : "The clouds begin to clear.");
       }
-      rain.material.opacity = THREE.MathUtils.lerp(rain.material.opacity, weather === "rain" ? 0.72 : 0, 0.025);
+      rain.visible = !inDungeon;
+      dust.visible = !inDungeon;
+      rain.material.opacity = THREE.MathUtils.lerp(rain.material.opacity, !inDungeon && weather === "rain" ? 0.72 : 0, 0.025);
       if (weather === "rain") {
         rain.position.set(player.position.x, 0, player.position.z);
         const positions = rain.geometry.attributes.position.array;
@@ -1399,6 +2643,17 @@ Click / J strike · C MediaPipe motion</div>
         shrine.crystal.position.y = 3.15 + Math.sin(time * 0.002 + shrine.x) * 0.14;
         if (shrine.activated) shrine.crystal.material.emissiveIntensity = 2.4;
       }
+      for (const pickup of rubyPickups) {
+        if (pickup.collected) continue;
+        pickup.group.position.y = heightAt(pickup.x, pickup.z) + 0.1 + Math.sin(time * 0.003 + pickup.phase) * 0.08;
+        pickup.crystal.rotation.y += delta * 0.8;
+      }
+      for (const quest of sideQuests) {
+        if (!quest.marker.visible) continue;
+        quest.ring.rotation.z += delta * 0.8;
+        quest.crystal.rotation.y += delta * 1.1;
+        quest.crystal.position.y = 1.1 + Math.sin(time * 0.003 + quest.x) * 0.12;
+      }
       for (const cloud of clouds) {
         cloud.cloud.position.x += cloud.speed * delta;
         if (cloud.cloud.position.x > worldSize / 2 - 40) cloud.cloud.position.x = -(worldSize / 2 - 40);
@@ -1410,6 +2665,7 @@ Click / J strike · C MediaPipe motion</div>
           }
         });
       }
+      updateWaypointHud();
       drawMap();
       renderer.render(scene, camera);
     }

@@ -48,6 +48,10 @@
     button:hover, button:focus-visible { outline: 2px solid #9dc9b3; outline-offset: 3px; }
     #cameraButton { border-color: #9dc9b388; }
     #status { min-height: 17px; margin-top: 10px; color: #cfdfc8; font: 11px system-ui, sans-serif; }
+    #pauseScreen { z-index: 8; background: #09110dde; backdrop-filter: blur(5px); }
+    #pauseScreen .card { max-width: 520px; }
+    #pauseScreen h1 { margin: 10px 0 18px; font-size: clamp(42px, 7vw, 68px); }
+    #saveStatus { min-height: 18px; margin-top: 12px; color: #cfdfc8; font: 11px system-ui, sans-serif; }
     @media (max-width: 650px) {
       #place { top: 13px; left: 14px; } #place strong { font-size: 19px; }
       #objective { top: 67px; width: 80vw; font-size: 12px; }
@@ -88,8 +92,20 @@ Click / J strike · C MediaPipe motion</div>
       <h1>Emberwild</h1>
       <p>Beyond the cloud-cut ridges, ancient bells are waking beneath the forest. Roam a vast frontier, follow winding rivers, discover wild shrines, and bring light back to the old watchtowers.</p>
       <p>Explore in first person with keyboard and mouse. Optional MediaPipe motion controls let you lean to move and raise a hand to jump. Camera access is requested only when you choose to enable it.</p>
-      <div class="buttons"><button id="startButton" type="button">Enter the frontier</button><button id="cameraButton" type="button">Enable MediaPipe motion</button></div>
+      <div class="buttons"><button id="startButton" type="button">Enter the frontier</button><button id="continueButton" type="button" hidden>Continue saved game</button><button id="cameraButton" type="button">Enable MediaPipe motion</button></div>
       <div id="status" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+  <section id="pauseScreen" class="screen hidden" aria-label="Pause menu">
+    <div class="card">
+      <div class="eyebrow">Journey suspended</div>
+      <h1>Paused</h1>
+      <p id="pauseSummary">The frontier waits where you left it.</p>
+      <div class="buttons">
+        <button id="resumeButton" type="button">Resume</button>
+        <button id="saveButton" type="button">Save game</button>
+      </div>
+      <div id="saveStatus" role="status" aria-live="polite"></div>
     </div>
   </section>
 
@@ -100,6 +116,7 @@ Click / J strike · C MediaPipe motion</div>
     const canvas = $("#world");
     const intro = $("#intro");
     const startButton = $("#startButton");
+    const continueButton = $("#continueButton");
     const statusText = $("#status");
     const toast = $("#toast");
 
@@ -613,6 +630,7 @@ Click / J strike · C MediaPipe motion</div>
     let lastPointerX = 0;
     let lastPointerY = 0;
     let started = false;
+    let paused = false;
     let attackCooldown = 0;
     let jumpVelocity = 0;
     let stamina = 100;
@@ -633,6 +651,104 @@ Click / J strike · C MediaPipe motion</div>
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove("on"), 2400);
     }
+
+    const SAVE_KEY = "emberwild-save-v1";
+
+    function saveGame() {
+      const save = {
+        version: 1,
+        savedAt: Date.now(),
+        player: {
+          x: player.position.x,
+          z: player.position.z,
+          yaw: cameraYaw,
+          pitch: cameraPitch
+        },
+        health,
+        stamina,
+        worldClock,
+        weather,
+        nextWeatherChange,
+        activatedCount,
+        shrines: shrines.map((shrine) => shrine.activated)
+      };
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+        const time = new Date(save.savedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" });
+        $("#saveStatus").textContent = `Saved locally · ${time}`;
+        continueButton.hidden = false;
+        say("Game saved.");
+      } catch (error) {
+        $("#saveStatus").textContent = "Could not save in this browser.";
+      }
+    }
+
+    function loadGame() {
+      let save;
+      try {
+        save = JSON.parse(localStorage.getItem(SAVE_KEY));
+      } catch (error) {
+        return false;
+      }
+      if (!save || save.version !== 1) return false;
+
+      player.position.set(save.player.x, heightAt(save.player.x, save.player.z), save.player.z);
+      cameraYaw = save.player.yaw;
+      cameraPitch = save.player.pitch;
+      health = THREE.MathUtils.clamp(save.health ?? 100, 0, 100);
+      stamina = THREE.MathUtils.clamp(save.stamina ?? 100, 0, 100);
+      worldClock = save.worldClock ?? worldClock;
+      weather = save.weather === "rain" ? "rain" : "clear";
+      nextWeatherChange = save.nextWeatherChange ?? 36000;
+      save.shrines?.forEach((activated, index) => {
+        if (shrines[index]) shrines[index].activated = Boolean(activated);
+      });
+      activatedCount = Math.min(4, shrines.filter((shrine) => shrine.activated).length);
+
+      $("#healthText").textContent = Math.round(health);
+      $("#healthFill").style.width = `${health}%`;
+      $("#staminaFill").style.width = `${stamina}%`;
+      $("#weatherLabel").textContent = weather === "rain" ? "Light rain" : "Clear skies";
+      if (activatedCount === 4) {
+        $("#objective").innerHTML = "<small>Frontier renewed</small>The four wild shrines sing in harmony. Keep exploring.";
+      } else {
+        $("#objective").innerHTML = `<small>Echoes of the Wild · ${activatedCount}/4</small>Awaken the remaining wild shrines.`;
+      }
+      return true;
+    }
+
+    function togglePause(force) {
+      if (!started) return;
+      paused = typeof force === "boolean" ? force : !paused;
+      $("#pauseScreen").classList.toggle("hidden", !paused);
+      keys.clear();
+      input.x = input.z = 0;
+      if (paused) {
+        if (document.pointerLockElement === canvas) document.exitPointerLock?.();
+        const saved = Boolean(localStorage.getItem(SAVE_KEY));
+        $("#pauseSummary").textContent = saved
+          ? "A save is waiting locally in this browser."
+          : "The frontier waits where you left it.";
+        $("#saveStatus").textContent = "";
+        $("#resumeButton").focus();
+      } else {
+        canvas.requestPointerLock?.();
+      }
+    }
+
+    continueButton.hidden = !Boolean(localStorage.getItem(SAVE_KEY));
+    continueButton.addEventListener("click", () => {
+      if (!loadGame()) return;
+      started = true;
+      startAmbience();
+      intro.classList.add("hidden");
+      statusText.textContent = "";
+      canvas.focus?.();
+      canvas.requestPointerLock?.();
+      say("Saved game loaded.");
+    });
+    $("#resumeButton").addEventListener("click", () => togglePause(false));
+    $("#saveButton").addEventListener("click", saveGame);
 
     function startAmbience() {
       if (ambienceContext) {
@@ -884,7 +1000,7 @@ Click / J strike · C MediaPipe motion</div>
       );
     }
     function updatePlayer(delta, time) {
-      if (!started) return;
+      if (!started || paused) return;
       const direction = movementVector();
       const moving = direction.lengthSq() > 0.001;
       const sprinting = moving && (keys.has("shift") || input.z > 0.85) && stamina > 1;
@@ -928,7 +1044,7 @@ Click / J strike · C MediaPipe motion</div>
         ? "E · AWAKEN SHRINE" : Math.hypot(player.position.x - tower.position.x, player.position.z - tower.position.z) < 8 ? "E · RING THE BELL" : "";
     }
     canvas.addEventListener("pointerdown", (event) => {
-      if (event.button === 0 && started && !dragLook) attack();
+      if (event.button === 0 && started && !paused && !dragLook) attack();
     });
     canvas.addEventListener("contextmenu", (event) => event.preventDefault());
     canvas.addEventListener("pointerdown", (event) => {
@@ -958,6 +1074,13 @@ Click / J strike · C MediaPipe motion</div>
     }, { passive: true });
     window.addEventListener("keydown", (event) => {
       const key = event.key.toLowerCase();
+      if (paused) {
+        if (key === "escape") {
+          event.preventDefault();
+          togglePause(false);
+        }
+        return;
+      }
       if (key === "m" && started) {
         event.preventDefault();
         if (!event.repeat) toggleMap();
@@ -966,6 +1089,11 @@ Click / J strike · C MediaPipe motion</div>
       if (key === "escape" && $("#map").classList.contains("expanded")) {
         event.preventDefault();
         toggleMap(false);
+        return;
+      }
+      if (key === "escape" && started) {
+        event.preventDefault();
+        if (!event.repeat) togglePause(true);
         return;
       }
       if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) event.preventDefault();
@@ -978,6 +1106,9 @@ Click / J strike · C MediaPipe motion</div>
     });
     window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
     window.addEventListener("blur", () => keys.clear());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && started && !paused) togglePause(true);
+    });
 
     let cameraStream = null;
     let poseLandmarker = null;
@@ -1082,6 +1213,10 @@ Click / J strike · C MediaPipe motion</div>
     const clock = new THREE.Clock();
     function animate(time) {
       const delta = Math.min(clock.getDelta(), 0.04);
+      if (paused) {
+        renderer.render(scene, camera);
+        return;
+      }
       updatePlayer(delta, time);
       updateCamera(delta);
       trackPose(time);

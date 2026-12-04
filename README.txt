@@ -27,8 +27,9 @@ optional MediaPipe pose tracker from public CDNs, so internet access is
 required.
 
 The world also includes grazing deer, circling birds, villagers with daily
-routines, moving clouds, changing rain, a time-of-day cycle, and animated
-character movement.
+routines, detailed ground cover and rock formations, animated river ripples,
+atmospheric dust and fog, moving clouds, changing rain, a time-of-day cycle,
+and natural character, animal, and villager movement.
 
 Publishing
 The GitHub Pages workflow deploys the game when changes are pushed to main.

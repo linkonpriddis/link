@@ -10,7 +10,7 @@
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #101714; color: var(--paper); font-family: Georgia, "Times New Roman", serif; }
     #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-    .shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at center, transparent 40%, rgba(3,8,7,.53)); }
+    .shade { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at center, transparent 42%, rgba(3,8,7,.34) 76%, rgba(3,8,7,.68)); box-shadow: inset 0 0 160px rgba(8,13,10,.38); }
     .hud { position: fixed; z-index: 2; pointer-events: none; text-shadow: 0 2px 9px #080c09; }
     #place { top: 24px; left: 28px; color: #d3ddce; font: 10px system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; }
     #place strong { display: block; margin-top: 3px; color: var(--gold); font: 24px Georgia, serif; letter-spacing: .03em; text-transform: none; }
@@ -230,6 +230,50 @@ Click / J strike · C MediaPipe motion</div>
     canopy.receiveShadow = true;
     scene.add(trunks, canopy);
 
+    const grassGeometry = new THREE.ConeGeometry(0.08, 0.75, 3);
+    grassGeometry.translate(0, 0.375, 0);
+    const grassClumps = new THREE.InstancedMesh(grassGeometry, mat("#738354", 1), 4200);
+    const grassDummy = new THREE.Object3D();
+    let grassIndex = 0;
+    for (let i = 0; i < 6800 && grassIndex < 4200; i++) {
+      const x = (random() - 0.5) * 690;
+      const z = (random() - 0.5) * 690;
+      const riverDistance = Math.abs(x - (Math.sin(z * 0.012) * 25 + Math.sin(z * 0.032) * 5));
+      if (riverDistance < 7 || Math.hypot(x, z) < 22) continue;
+      grassDummy.position.set(x, heightAt(x, z), z);
+      const scale = 0.55 + random() * 1.25;
+      grassDummy.scale.set(scale, scale, scale);
+      grassDummy.rotation.set((random() - 0.5) * 0.14, random() * Math.PI, (random() - 0.5) * 0.12);
+      grassDummy.updateMatrix();
+      grassClumps.setMatrixAt(grassIndex++, grassDummy.matrix);
+      grassClumps.setColorAt(grassIndex - 1, new THREE.Color(random() > 0.45 ? "#6f7d50" : "#879264"));
+    }
+    grassClumps.instanceMatrix.needsUpdate = true;
+    grassClumps.instanceColor.needsUpdate = true;
+    grassClumps.castShadow = true;
+    grassClumps.receiveShadow = true;
+    scene.add(grassClumps);
+
+    const boulderGeometry = new THREE.IcosahedronGeometry(1, 1);
+    const boulders = new THREE.InstancedMesh(boulderGeometry, rockMat, 160);
+    for (let i = 0; i < 160; i++) {
+      let x = (random() - 0.5) * 700;
+      let z = (random() - 0.5) * 700;
+      if (Math.hypot(x, z) < 28) z += 40;
+      const size = 0.45 + random() * 1.8;
+      grassDummy.position.set(x, heightAt(x, z) + size * 0.25, z);
+      grassDummy.scale.set(size * (1 + random() * 0.5), size * (0.55 + random() * 0.45), size);
+      grassDummy.rotation.set(random(), random() * Math.PI, random() * 0.35);
+      grassDummy.updateMatrix();
+      boulders.setMatrixAt(i, grassDummy.matrix);
+      boulders.setColorAt(i, new THREE.Color(random() > 0.6 ? "#85877d" : "#696e66"));
+    }
+    boulders.instanceMatrix.needsUpdate = true;
+    boulders.instanceColor.needsUpdate = true;
+    boulders.castShadow = true;
+    boulders.receiveShadow = true;
+    scene.add(boulders);
+
     const riverMaterial = new THREE.MeshPhysicalMaterial({
       color: "#548c91", roughness: 0.2, metalness: 0.08, transparent: true, opacity: 0.82,
       clearcoat: 0.8, clearcoatRoughness: 0.12
@@ -244,6 +288,20 @@ Click / J strike · C MediaPipe motion</div>
     const river = new THREE.Mesh(new THREE.TubeGeometry(riverCurve, 540, 4.3, 10, false), riverMaterial);
     river.receiveShadow = true;
     scene.add(river);
+    const riverRipples = [];
+    for (let i = 0; i < 48; i++) {
+      const z = -330 + i * 13.5;
+      const x = Math.sin(z * 0.012) * 25 + Math.sin(z * 0.032) * 5;
+      const ripple = new THREE.Mesh(
+        new THREE.RingGeometry(1.8 + (i % 4) * 0.7, 2.05 + (i % 4) * 0.7, 24),
+        new THREE.MeshBasicMaterial({ color: "#d2e4de", transparent: true, opacity: 0.22, depthWrite: false })
+      );
+      ripple.position.set(x, heightAt(x, z) + 0.19, z);
+      ripple.rotation.x = -Math.PI / 2;
+      ripple.scale.set(1.5 + (i % 3) * 0.35, 0.45 + (i % 2) * 0.2, 1);
+      scene.add(ripple);
+      riverRipples.push({ mesh: ripple, phase: random() * Math.PI * 2 });
+    }
 
     function box(parent, size, pos, material, shadow = true) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
@@ -330,6 +388,16 @@ Click / J strike · C MediaPipe motion</div>
       head.scale.set(1.35, 0.75, 0.72);
       deer.add(head);
       for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.38, 5), fur);
+        ear.position.set(1.02, 2.38, side * 0.18);
+        ear.rotation.x = side * 0.2;
+        deer.add(ear);
+      }
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 7), mat("#d8c6a2"));
+      tail.position.set(-0.72, 1.55, 0);
+      tail.rotation.z = Math.PI / 2.5;
+      deer.add(tail);
+      for (const side of [-1, 1]) {
         const legPivot = new THREE.Group();
         legPivot.position.set(side * 0.18, 0.95, 0);
         for (const offset of [-0.55, 0.55]) {
@@ -381,6 +449,14 @@ Click / J strike · C MediaPipe motion</div>
       const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 0.16, 10), mat("#5a4b38"));
       hat.position.y = 2.28;
       villager.add(hat);
+      const arms = [];
+      for (const side of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.52, 3, 6), coat);
+        arm.position.set(side * 0.43, 1.22, 0);
+        arm.rotation.z = side * -0.12;
+        villager.add(arm);
+        arms.push(arm);
+      }
       const legs = [];
       for (const side of [-1, 1]) {
         const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.48, 3, 6), mat("#3f4138"));
@@ -389,7 +465,7 @@ Click / J strike · C MediaPipe motion</div>
         legs.push(leg);
       }
       scene.add(villager);
-      villagers.push({ group: villager, legs, homeX: x, homeZ: z, phase: random() * Math.PI * 2, speed: 0.22 + random() * 0.12 });
+      villagers.push({ group: villager, legs, arms, torso, homeX: x, homeZ: z, phase: random() * Math.PI * 2, speed: 0.22 + random() * 0.12 });
       return villager;
     }
     makeVillager(-25, 8, "#927c56");
@@ -407,6 +483,20 @@ Click / J strike · C MediaPipe motion</div>
     rainGeometry.setAttribute("position", new THREE.BufferAttribute(rainPositions, 3));
     const rain = new THREE.Points(rainGeometry, new THREE.PointsMaterial({ color: "#b9d8dc", size: 0.16, transparent: true, opacity: 0 }));
     scene.add(rain);
+
+    const dustCount = 520;
+    const dustPositions = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPositions[i * 3] = (random() - 0.5) * 220;
+      dustPositions[i * 3 + 1] = 2 + random() * 26;
+      dustPositions[i * 3 + 2] = (random() - 0.5) * 220;
+    }
+    const dustGeometry = new THREE.BufferGeometry();
+    dustGeometry.setAttribute("position", new THREE.BufferAttribute(dustPositions, 3));
+    const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
+      color: "#d9cfad", size: 0.115, transparent: true, opacity: 0.42, depthWrite: false
+    }));
+    scene.add(dust);
 
     const player = new THREE.Group();
     player.position.set(0, heightAt(0, 0), 0);
@@ -977,6 +1067,24 @@ Click / J strike · C MediaPipe motion</div>
         }
         rain.geometry.attributes.position.needsUpdate = true;
       }
+      dust.position.set(player.position.x, 0, player.position.z);
+      const dustPositions = dust.geometry.attributes.position.array;
+      for (let i = 0; i < dustCount; i++) {
+        dustPositions[i * 3] += delta * (0.12 + (i % 5) * 0.018);
+        dustPositions[i * 3 + 1] += Math.sin(time * 0.0007 + i) * delta * 0.04;
+        if (dustPositions[i * 3] > 110) dustPositions[i * 3] = -110;
+      }
+      dust.geometry.attributes.position.needsUpdate = true;
+      dust.material.opacity = THREE.MathUtils.lerp(dust.material.opacity, weather === "rain" ? 0.12 : 0.42, 0.02);
+      scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, weather === "rain" ? 0.0046 : 0.0026, 0.018);
+
+      for (const ripple of riverRipples) {
+        const pulse = 0.82 + Math.sin(time * 0.0018 + ripple.phase) * 0.18;
+        ripple.mesh.scale.x = pulse * 1.55;
+        ripple.mesh.material.opacity = 0.12 + Math.max(0, Math.sin(time * 0.0018 + ripple.phase)) * 0.16;
+      }
+      riverMaterial.roughness = THREE.MathUtils.lerp(riverMaterial.roughness, weather === "rain" ? 0.12 : 0.2, 0.02);
+      riverMaterial.color.set(weather === "rain" ? "#47777e" : "#548c91");
 
       for (const animal of animals) {
         const angle = animal.phase + time * 0.00018 * animal.speed;
@@ -984,8 +1092,9 @@ Click / J strike · C MediaPipe motion</div>
         animal.group.position.z = animal.homeZ + Math.cos(angle) * animal.radius * 0.55;
         animal.group.position.y = heightAt(animal.group.position.x, animal.group.position.z);
         animal.group.rotation.y = angle + Math.PI / 2;
+        animal.group.position.y += Math.abs(Math.sin(time * 0.003)) * 0.025;
         animal.legs.forEach((leg, index) => {
-          leg.rotation.x = Math.sin(time * 0.003 + index * Math.PI) * 0.12;
+          leg.rotation.x = Math.sin(time * 0.0038 + index * Math.PI) * 0.32;
         });
       }
       for (const villager of villagers) {
@@ -994,8 +1103,12 @@ Click / J strike · C MediaPipe motion</div>
         villager.group.position.z = villager.homeZ + Math.cos(angle) * 2;
         villager.group.position.y = heightAt(villager.group.position.x, villager.group.position.z);
         villager.group.rotation.y = angle + Math.PI / 2;
-        villager.legs[0].rotation.x = Math.sin(time * 0.003 + villager.phase) * 0.28;
-        villager.legs[1].rotation.x = -Math.sin(time * 0.003 + villager.phase) * 0.28;
+        villager.group.position.y += Math.abs(Math.sin(time * 0.0024 + villager.phase)) * 0.018;
+        villager.legs[0].rotation.x = Math.sin(time * 0.004 + villager.phase) * 0.34;
+        villager.legs[1].rotation.x = -Math.sin(time * 0.004 + villager.phase) * 0.34;
+        villager.arms[0].rotation.x = -Math.sin(time * 0.004 + villager.phase) * 0.22;
+        villager.arms[1].rotation.x = Math.sin(time * 0.004 + villager.phase) * 0.22;
+        villager.torso.scale.y = 1 + Math.sin(time * 0.0018 + villager.phase) * 0.012;
       }
       for (const bird of birds) {
         bird.bird.position.x += Math.cos(time * 0.00012 + bird.phase) * bird.speed * delta;

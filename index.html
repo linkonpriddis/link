@@ -30,7 +30,7 @@
     #map canvas { display: block; width: 100%; height: 100%; }
     #map:focus-visible { outline: 2px solid #9dc9b3; outline-offset: 3px; }
     #mapTitle, #mapLegend { display: none; }
-    #map.expanded { z-index: 6; top: 50%; right: auto; bottom: auto; left: 50%; width: min(88vmin, 760px); height: min(88vmin, 760px); transform: translate(-50%, -50%); border-radius: 6px; background: #111915f2; box-shadow: 0 16px 70px #000b; }
+    #map.expanded { z-index: 6; top: 50%; right: auto; bottom: auto; left: 50%; width: min(92vmin, 960px); height: min(92vmin, 960px); transform: translate(-50%, -50%); border-radius: 6px; background: #111915f2; box-shadow: 0 16px 70px #000b; }
     #map.expanded #mapTitle { position: absolute; z-index: 1; top: 10px; left: 50%; display: block; transform: translateX(-50%); color: #f1e4c4; font: 11px system-ui, sans-serif; letter-spacing: .16em; text-shadow: 0 2px 6px #000; white-space: nowrap; }
     #map.expanded #mapLegend { position: absolute; z-index: 1; right: 12px; bottom: 10px; left: 12px; display: block; padding: 8px; background: #111915d9; color: #e8e4d8; font: 10px/1.6 system-ui, sans-serif; text-align: center; text-shadow: 0 1px 4px #000; }
     #cameraPanel { position: fixed; z-index: 3; right: 22px; top: 75px; width: 170px; padding: 7px; border: 1px solid #efcf9166; background: #0c130fbb; display: none; }
@@ -76,7 +76,7 @@
 Shift sprint · Space jump · E interact
 Click / J strike · C MediaPipe motion</div>
   <div id="map" role="button" tabindex="0" aria-label="Open full map" aria-expanded="false" title="Open map (M)">
-    <canvas id="mapCanvas" width="720" height="720" aria-hidden="true"></canvas>
+    <canvas id="mapCanvas" width="1080" height="1080" aria-hidden="true"></canvas>
     <span id="mapTitle">MOSSLIGHT VALE · FIELD MAP</span>
     <span id="mapLegend">◆ Bellwatch Tower &nbsp; ● Wild Shrine &nbsp; ▲ You &nbsp; · Forest &nbsp; ≋ River<br>Press M or Escape to close</span>
   </div>
@@ -157,7 +157,7 @@ Click / J strike · C MediaPipe motion</div>
       return ridge + hills + mountain;
     }
 
-    const worldSize = 760;
+    const worldSize = 1800;
     const divisions = 210;
     const terrainGeometry = new THREE.PlaneGeometry(worldSize, worldSize, divisions, divisions);
     terrainGeometry.rotateX(-Math.PI / 2);
@@ -199,8 +199,8 @@ Click / J strike · C MediaPipe motion</div>
     let canopyIndex = 0;
     const treePositions = [];
     for (let i = 0; i < treeCount; i++) {
-      let x = (random() - 0.5) * 720;
-      let z = (random() - 0.5) * 720;
+      let x = (random() - 0.5) * (worldSize - 80);
+      let z = (random() - 0.5) * (worldSize - 80);
       // Keep the starting meadow open and leave room for the river and landmarks.
       if (Math.hypot(x, z) < 33 || Math.abs(x - Math.sin(z * 0.012) * 25) < 9) x += x < 0 ? -30 : 30;
       const y = heightAt(x, z);
@@ -236,8 +236,8 @@ Click / J strike · C MediaPipe motion</div>
     const grassDummy = new THREE.Object3D();
     let grassIndex = 0;
     for (let i = 0; i < 6800 && grassIndex < 4200; i++) {
-      const x = (random() - 0.5) * 690;
-      const z = (random() - 0.5) * 690;
+      const x = (random() - 0.5) * (worldSize - 110);
+      const z = (random() - 0.5) * (worldSize - 110);
       const riverDistance = Math.abs(x - (Math.sin(z * 0.012) * 25 + Math.sin(z * 0.032) * 5));
       if (riverDistance < 7 || Math.hypot(x, z) < 22) continue;
       grassDummy.position.set(x, heightAt(x, z), z);
@@ -257,8 +257,8 @@ Click / J strike · C MediaPipe motion</div>
     const boulderGeometry = new THREE.IcosahedronGeometry(1, 1);
     const boulders = new THREE.InstancedMesh(boulderGeometry, rockMat, 160);
     for (let i = 0; i < 160; i++) {
-      let x = (random() - 0.5) * 700;
-      let z = (random() - 0.5) * 700;
+      let x = (random() - 0.5) * (worldSize - 100);
+      let z = (random() - 0.5) * (worldSize - 100);
       if (Math.hypot(x, z) < 28) z += 40;
       const size = 0.45 + random() * 1.8;
       grassDummy.position.set(x, heightAt(x, z) + size * 0.25, z);
@@ -314,7 +314,7 @@ Click / J strike · C MediaPipe motion</div>
     const stone = mat("#77786f");
     const trim = mat("#c6ae7d", 0.55, { metalness: 0.2 });
     const tower = new THREE.Group();
-    tower.position.set(-47, heightAt(-47, -58), -58);
+    tower.position.set(0, heightAt(0, 0), 0);
     scene.add(tower);
     box(tower, [12, 16, 12], [0, 8, 0], stone);
     box(tower, [14, 1, 14], [0, 16.3, 0], trim);
@@ -332,7 +332,31 @@ Click / J strike · C MediaPipe motion</div>
     bellGlow.position.copy(bell.position);
     tower.add(bellGlow);
 
-    const shrineLocations = [[68, 42], [-160, -118], [205, 176], [-258, 230]];
+    const kingdoms = [
+      { name: "Glasswater Reach", x: -520, z: 0, color: "#74a6a8" },
+      { name: "Mosslight Vale", x: 0, z: 0, color: "#91a875" },
+      { name: "Ashen Crown", x: 520, z: 0, color: "#b49a72" }
+    ];
+    const kingdomMarkers = kingdoms.map((kingdom, index) => {
+      const marker = new THREE.Group();
+      marker.position.set(kingdom.x, heightAt(kingdom.x, kingdom.z), kingdom.z);
+      for (const side of [-1, 1]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8, 8), mat("#55483a"));
+        pole.position.set(side * 3.2, 4, 0);
+        pole.castShadow = true;
+        marker.add(pole);
+        const banner = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.8, 3.8),
+          mat(kingdom.color, 0.7, { side: THREE.DoubleSide })
+        );
+        banner.position.set(side * 3.2, 6.4, 0);
+        marker.add(banner);
+      }
+      scene.add(marker);
+      return { ...kingdom, marker, phase: index * 1.7 };
+    });
+
+    const shrineLocations = [[-520, -180], [-520, 220], [520, -220], [520, 180]];
     const shrines = shrineLocations.map(([x, z], i) => {
       const group = new THREE.Group();
       group.position.set(x, heightAt(x, z), z);
@@ -355,8 +379,8 @@ Click / J strike · C MediaPipe motion</div>
     const clouds = [];
     for (let i = 0; i < 32; i++) {
       const cloud = new THREE.Group();
-      const x = (random() - 0.5) * 780;
-      const z = (random() - 0.5) * 780;
+      const x = (random() - 0.5) * (worldSize - 40);
+      const z = (random() - 0.5) * (worldSize - 40);
       for (let puff = 0; puff < 5; puff++) {
         const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 7), cloudMaterial);
         mesh.position.set((random() - 0.5) * 13, random() * 2, (random() - 0.5) * 7);
@@ -420,10 +444,11 @@ Click / J strike · C MediaPipe motion</div>
       });
       return deer;
     }
+    makeDeer(-520, -80);
+    makeDeer(-460, 120);
     makeDeer(32, 18);
-    makeDeer(-92, 44);
-    makeDeer(142, -96);
-    makeDeer(-210, 168);
+    makeDeer(520, 100);
+    makeDeer(580, -180);
 
     const birds = [];
     for (let i = 0; i < 11; i++) {
@@ -440,7 +465,7 @@ Click / J strike · C MediaPipe motion</div>
         bird.add(wing);
         wings.push(wing);
       }
-      bird.position.set((random() - 0.5) * 300, 18 + random() * 30, (random() - 0.5) * 300);
+      bird.position.set((random() - 0.5) * 1500, 18 + random() * 30, (random() - 0.5) * 1500);
       scene.add(bird);
       birds.push({ bird, wings, speed: 1.4 + random() * 1.1, phase: random() * Math.PI * 2, home: bird.position.clone(), flockOffset: random() * 12 });
     }
@@ -478,9 +503,9 @@ Click / J strike · C MediaPipe motion</div>
       scene.add(villager);
       const role = ["Forager", "Woodworker", "Bell keeper"][villagers.length % 3];
       const routeByRole = {
-        Forager: [[-25, 8], [-5, 22], [18, 12], [-8, -4]],
-        Woodworker: [[-12, 15], [-38, 20], [-60, 2], [-28, -8]],
-        "Bell keeper": [[-51, -48], [-42, -32], [-58, -62], [-72, -48]]
+        Forager: [[-520, -180], [-540, -40], [-480, 80], [-560, 20]],
+        Woodworker: [[0, -40], [30, 80], [-80, 120], [50, -100]],
+        "Bell keeper": [[520, -180], [540, -40], [480, 80], [560, 20]]
       };
       villagers.push({
         group: villager, legs, arms, torso, head, hat,
@@ -495,9 +520,9 @@ Click / J strike · C MediaPipe motion</div>
       });
       return villager;
     }
-    makeVillager(-25, 8, "#927c56");
-    makeVillager(-12, 15, "#60745d");
-    makeVillager(-51, -48, "#7c6650");
+    makeVillager(-520, -180, "#927c56");
+    makeVillager(0, -40, "#60745d");
+    makeVillager(520, -180, "#7c6650");
 
     const rainCount = 900;
     const rainPositions = new Float32Array(rainCount * 3);
@@ -643,10 +668,10 @@ Click / J strike · C MediaPipe motion</div>
     }
     function updatePlace() {
       const names = [
-        { name: "Mosslight Vale", x: 0, z: 0, r: 75 },
-        { name: "Bellwatch Rise", x: -47, z: -58, r: 80 },
-        { name: "The Glasswater", x: 20, z: -160, r: 115 },
-        { name: "Ashen Crown", x: -250, z: 210, r: 140 }
+        { name: "Glasswater Reach", x: -520, z: 0, r: 240 },
+        { name: "Mosslight Vale", x: 0, z: 0, r: 280 },
+        { name: "Ashen Crown", x: 520, z: 0, r: 240 },
+        { name: "The Far Wilds", x: 0, z: 650, r: 430 }
       ];
       const place = names.find((entry) => Math.hypot(player.position.x - entry.x, player.position.z - entry.z) < entry.r);
       $("#placeName").textContent = place?.name ?? "The Far Wilds";
@@ -700,11 +725,22 @@ Click / J strike · C MediaPipe motion</div>
         map.strokeStyle = "#efcf91aa";
         map.lineWidth = 2;
         map.strokeRect(1, 1, size - 2, size - 2);
+        map.save();
+        map.setLineDash([14, 16]);
+        map.strokeStyle = "#d8d4ba99";
+        map.lineWidth = 3;
+        for (const borderX of [-260, 260]) {
+          map.beginPath();
+          map.moveTo(mapX(borderX), 20);
+          map.lineTo(mapX(borderX), size - 20);
+          map.stroke();
+        }
+        map.restore();
         const regions = [
-          { name: "MOSSLIGHT VALE", x: 0, z: 135 },
-          { name: "BELLWATCH RISE", x: -145, z: -64 },
-          { name: "GLASSWATER", x: 82, z: -216 },
-          { name: "ASHEN CROWN", x: -275, z: 156 }
+          { name: "GLASSWATER REACH", x: -520, z: 0 },
+          { name: "MOSSLIGHT VALE", x: 0, z: 0 },
+          { name: "ASHEN CROWN", x: 520, z: 0 },
+          { name: "THE FAR WILDS", x: 0, z: 650 }
         ];
         map.font = "14px Georgia";
         map.textAlign = "center";
@@ -885,8 +921,8 @@ Click / J strike · C MediaPipe motion</div>
         jumpVelocity = 7.5;
         say("Tracked gesture · leap!");
       }
-      player.position.x = THREE.MathUtils.clamp(player.position.x, -365, 365);
-      player.position.z = THREE.MathUtils.clamp(player.position.z, -365, 365);
+      player.position.x = THREE.MathUtils.clamp(player.position.x, -(worldSize / 2 - 20), worldSize / 2 - 20);
+      player.position.z = THREE.MathUtils.clamp(player.position.z, -(worldSize / 2 - 20), worldSize / 2 - 20);
       updatePlace();
       $("#prompt").textContent = shrines.some((shrine) => !shrine.activated && Math.hypot(player.position.x - shrine.x, player.position.z - shrine.z) < 5)
         ? "E · AWAKEN SHRINE" : Math.hypot(player.position.x - tower.position.x, player.position.z - tower.position.z) < 8 ? "E · RING THE BELL" : "";
@@ -1207,8 +1243,8 @@ Click / J strike · C MediaPipe motion</div>
       }
       for (const bird of birds) {
         const flockPhase = time * 0.00009 + bird.phase;
-        const flockCenterX = Math.cos(flockPhase) * 110;
-        const flockCenterZ = Math.sin(flockPhase * 0.73) * 90;
+        const flockCenterX = Math.cos(flockPhase) * 620;
+        const flockCenterZ = Math.sin(flockPhase * 0.73) * 480;
         const targetX = flockCenterX + Math.cos(bird.phase) * bird.flockOffset;
         const targetZ = flockCenterZ + Math.sin(bird.phase) * bird.flockOffset;
         bird.bird.position.x = THREE.MathUtils.lerp(bird.bird.position.x, targetX, delta * bird.speed * 0.22);
@@ -1230,7 +1266,14 @@ Click / J strike · C MediaPipe motion</div>
       }
       for (const cloud of clouds) {
         cloud.cloud.position.x += cloud.speed * delta;
-        if (cloud.cloud.position.x > 410) cloud.cloud.position.x = -410;
+        if (cloud.cloud.position.x > worldSize / 2 - 40) cloud.cloud.position.x = -(worldSize / 2 - 40);
+      }
+      for (const kingdom of kingdomMarkers) {
+        kingdom.marker.children.forEach((child, index) => {
+          if (child.isMesh && index >= 1) {
+            child.rotation.y = Math.sin(time * 0.0015 + kingdom.phase) * 0.12;
+          }
+        });
       }
       drawMap();
       renderer.render(scene, camera);

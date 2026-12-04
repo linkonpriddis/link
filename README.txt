@@ -32,6 +32,9 @@ grazing and fleeing wildlife, flocking birds,
 detailed ground cover and rock formations, animated river ripples,
 atmospheric dust and fog, moving clouds, changing rain, a time-of-day cycle,
 and natural character, animal, and villager movement.
+The frontier spans 1,800 world units and contains three separated kingdoms:
+Glasswater Reach to the west, Mosslight Vale in the center, and Ashen Crown
+to the east.
 
 Publishing
 The GitHub Pages workflow deploys the game when changes are pushed to main.

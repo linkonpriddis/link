@@ -27,7 +27,8 @@ optional MediaPipe pose tracker from public CDNs, so internet access is
 required.
 
 The world also includes grazing deer, circling birds, villagers with daily
-routines, detailed ground cover and rock formations, animated river ripples,
+routines and conversations, grazing and fleeing wildlife, flocking birds,
+detailed ground cover and rock formations, animated river ripples,
 atmospheric dust and fog, moving clouds, changing rain, a time-of-day cycle,
 and natural character, animal, and villager movement.
 

@@ -11,8 +11,7 @@ Play on desktop
 
 Controls
 - WASD or arrow keys: move.
-- Move the mouse: orbit the third-person camera.
-- Mouse wheel: zoom.
+- Move the mouse: look around in first person.
 - Shift: sprint; Space: jump.
 - Click or J: strike; E: interact with nearby shrines and landmarks.
 - C: toggle optional webcam pose tracking.

@@ -26,6 +26,10 @@ shrines, then return to the old bell tower. The game loads Three.js and the
 optional MediaPipe pose tracker from public CDNs, so internet access is
 required.
 
+The world also includes grazing deer, circling birds, villagers with daily
+routines, moving clouds, changing rain, a time-of-day cycle, and animated
+character movement.
+
 Publishing
 The GitHub Pages workflow deploys the game when changes are pushed to main.
 The public game URL is https://linkonpriddis.github.io/link/.
